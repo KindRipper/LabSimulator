@@ -5,13 +5,19 @@ export const miniEndings: Record<string, MiniEnding> = {
     id: 'mini_ug_promising',
     stage: 'undergrad',
     title: '「保研种子」',
-    description: '你的认真让导师记住了你。一个学期结束,你成为了组里最受瞩目的本科生。'
+    description: '一篇像样的论文,让导师记住了你。本科结束,你站在了保研直博的门口。'
   },
   mini_ug_ordinary: {
     id: 'mini_ug_ordinary',
     stage: 'undergrad',
     title: '「平平淡淡」',
-    description: '没有惊喜,也没有意外。你按部就班地度过了第一个学期,一切还来得及。'
+    description: '你按部就班地结束了本科。谈不上出彩,但也攒下了继续前行的底气。'
+  },
+  mini_ug_fail: {
+    id: 'mini_ug_fail',
+    stage: 'undergrad',
+    title: '「延毕警告」',
+    description: '四年很快过去了,你的论文还没着落。导师看着你的表情,意味深长。'
   }
 }
 

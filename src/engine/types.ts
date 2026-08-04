@@ -68,6 +68,8 @@ export interface StageDef {
   order: number
   /** 阶段入口场景 */
   introScene: string
+  /** 阶段结算场景(评估小结局) */
+  settleScene: string
   /** 成果与数值门槛,后续 M1 使用 */
   requirements?: { stats?: Partial<StatValue>; projects?: number }
 }
@@ -105,6 +107,8 @@ export interface GameData {
   scenes: Record<string, Scene>
   miniEndings: Record<string, MiniEnding>
   endings: Record<string, Ending>
+  projects: Record<string, ProjectDef>
+  events: Record<string, RandomEventDef>
 }
 
 /** 存档数据 */
@@ -115,6 +119,89 @@ export interface SaveData {
   state: GameStateData
 }
 
+/** 游戏模式:场景播放 / 回合行动 */
+export type GamePhase = 'scene' | 'turn'
+
+/** 行动类型 */
+export type ActionType = 'experiment' | 'study' | 'social' | 'rest' | 'work'
+
+/** 期刊档次 */
+export type JournalTier = 'C' | 'B' | 'A' | 'top'
+
+/** 成果流水线段:实验 → 数据 → 论文 → 投稿 → 发表 */
+export type PipelineStageId = 'experiment' | 'data' | 'paper' | 'submit' | 'publish'
+
+/** 课题定义(静态数据) */
+export interface ProjectDef {
+  id: string
+  title: string
+  stage: StageId
+  /** 难度 1-10,影响每行动推进量 */
+  difficulty: number
+  /** 目标期刊档次 */
+  targetJournal: JournalTier
+  /** 发表后获得的声望 */
+  reputationReward: number
+  /** 流水线段顺序 */
+  stages: PipelineStageId[]
+}
+
+/** 课题运行时状态 */
+export interface ProjectState {
+  projectId: string
+  /** 当前所在流水线段下标 */
+  stageIndex: number
+  /** 当前段进度 0-100 */
+  progress: number
+  /** 剩余冻结行动数(禁入实验室等) */
+  frozen: number
+  /** 署名权重:1=一作 2=共作 3=参与 */
+  authorRank: number
+  /** 已完成 */
+  done: boolean
+}
+
+/** 已发表成果 */
+export interface PaperRecord {
+  id: string
+  projectId: string
+  title: string
+  journal: JournalTier
+  authorRank: number
+  reputation: number
+}
+
+/** 随机事件触发条件 */
+export interface EventTrigger {
+  stage?: StageId
+  /** 每次行动后触发概率 0-1 */
+  chance?: number
+  conditions?: ConditionExpr[]
+}
+
+/** 事件动作:直接操作状态与成果流水线 */
+export type EventAction =
+  | { op: 'modifyStat'; stat: StatKey; delta: number }
+  | { op: 'setFlag'; flag: string; value: boolean | number | string }
+  | { op: 'loseAction'; amount: number }
+  | { op: 'freezeProject'; turns: number }
+  | { op: 'regressProject'; amount: number }
+  | { op: 'downgradeAuthor' }
+  | { op: 'grantReputation'; delta: number }
+
+/** 随机事件定义 */
+export interface RandomEventDef {
+  id: string
+  /** 触发权重(与 chance 配合,chance 决定先决概率) */
+  weight?: number
+  /** 仅触发一次 */
+  once?: boolean
+  trigger: EventTrigger
+  actions: EventAction[]
+  /** 事件剧情场景 id(可空=直接执行动作) */
+  sceneId?: string
+}
+
 export interface GameStateData {
   stage: StageId
   sceneId: string
@@ -123,4 +210,18 @@ export interface GameStateData {
   /** 已触发的小结局,value 为下一阶段 */
   miniEndings: Record<string, string>
   finalEndingId?: string
+  /** 当前模式 */
+  phase: GamePhase
+  /** 阶段内学期序号(从 1 起) */
+  semester: number
+  /** 本学期剩余行动点 */
+  actionsLeft: number
+  /** 每学期行动点上限 */
+  actionPoints: number
+  /** 进行中的课题 */
+  projects: ProjectState[]
+  /** 已发表成果 */
+  papers: PaperRecord[]
+  /** 已触发过的 once 事件 */
+  eventHistory: string[]
 }

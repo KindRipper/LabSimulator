@@ -9,7 +9,8 @@ const speaker = computed(() => {
   const line = store.currentLine
   if (!line?.speaker) return null
   const char = getContent().characters[line.speaker]
-  return char ?? { name: line.speaker, role: '' }
+  if (!char || char.id === 'narrator') return null
+  return char
 })
 
 /** 立绘占位色(后续替换为 AI 图) */

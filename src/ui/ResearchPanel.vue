@@ -1,0 +1,147 @@
+<script setup lang="ts">
+import { computed } from 'vue'
+import { useGameStore } from '../stores/game'
+import { getContent } from '../content'
+import { getActiveProjectState, JOURNAL_LABELS, PIPELINE_LABELS } from '../engine/researchEngine'
+
+const store = useGameStore()
+
+const activeProject = computed(() => {
+  const ps = getActiveProjectState(store.stateData)
+  if (!ps) return null
+  const def = getContent().projects[ps.projectId]
+  return { state: ps, def }
+})
+
+const authorRankName = computed(() => {
+  const rank = activeProject.value?.state.authorRank ?? 1
+  return rank === 1 ? '一作' : rank === 2 ? '共作' : '参与'
+})
+</script>
+
+<template>
+  <div class="research-panel">
+    <div v-if="!activeProject" class="no-project">
+      <p class="rp-title">没有进行中的课题</p>
+      <p class="rp-hint">在实验室里先做点「能发表的东西」吧——做实验会推进课题,但你需要先有课题。</p>
+    </div>
+
+    <template v-else>
+      <div class="rp-head">
+        <span class="rp-title">{{ activeProject.def.title }}</span>
+        <span class="rp-badge">{{ JOURNAL_LABELS[activeProject.def.targetJournal] }}</span>
+        <span class="rp-badge rank" :class="{ stolen: activeProject.state.authorRank > 1 }">
+          署名:{{ authorRankName }}
+        </span>
+      </div>
+
+      <div class="rp-pipeline">
+        <div
+          v-for="(seg, i) in activeProject.def.stages"
+          :key="seg"
+          class="pipeline-seg"
+          :class="{
+            done: i < activeProject.state.stageIndex,
+            current: i === activeProject.state.stageIndex,
+            frozen: i === activeProject.state.stageIndex && activeProject.state.frozen > 0
+          }"
+        >
+          <div class="seg-name">{{ PIPELINE_LABELS[seg] }}</div>
+          <div class="seg-bar">
+            <div
+              class="seg-fill"
+              :style="{ width: `${i < activeProject.state.stageIndex ? 100 : activeProject.state.progress}%` }"
+            ></div>
+          </div>
+          <div class="seg-num">
+            {{ i < activeProject.state.stageIndex ? '✓' : activeProject.state.frozen > 0 ? `冻结${activeProject.state.frozen}` : `${Math.floor(i === activeProject.state.stageIndex ? activeProject.state.progress : 100)}%` }}
+          </div>
+        </div>
+      </div>
+
+      <div v-if="activeProject.state.frozen > 0" class="frozen-note">
+        ⚠ 课题被冻结中,做实验无法推进
+      </div>
+    </template>
+
+    <div v-if="store.stateData.papers.length" class="papers">
+      <div class="rp-title small">已发表成果</div>
+      <div v-for="p in store.stateData.papers" :key="p.id" class="paper-item">
+        <span class="paper-name">「{{ p.title }}」</span>
+        <span class="paper-journal">[{{ JOURNAL_LABELS[p.journal] }}]</span>
+        <span class="paper-rank">署名:{{ p.authorRank === 1 ? '一作' : p.authorRank === 2 ? '共作' : '参与' }}</span>
+        <span class="paper-rep">声望 +{{ p.reputation }}</span>
+      </div>
+    </div>
+  </div>
+</template>
+
+<style scoped>
+.research-panel {
+  background: rgba(8, 12, 20, 0.78);
+  border: 1px solid rgba(180, 195, 220, 0.22);
+  border-radius: 12px;
+  padding: 18px 22px;
+  backdrop-filter: blur(6px);
+  min-height: 170px;
+}
+
+.no-project { text-align: center; padding: 26px 0; }
+
+.rp-title { font-size: 17px; font-weight: bold; color: #ffd98a; letter-spacing: 0.08em; }
+.rp-title.small { font-size: 14px; margin-bottom: 8px; }
+.rp-hint { font-size: 13px; color: #8fa3bf; margin: 8px 0 0; }
+
+.rp-head { display: flex; align-items: center; gap: 10px; margin-bottom: 14px; flex-wrap: wrap; }
+
+.rp-badge {
+  font-size: 12px;
+  color: #b8c4d8;
+  background: rgba(120, 150, 190, 0.18);
+  padding: 2px 10px;
+  border-radius: 999px;
+}
+.rp-badge.rank { color: #7fb0f0; }
+.rp-badge.rank.stolen { color: #f07f7f; }
+
+.rp-pipeline { display: flex; gap: 10px; }
+
+.pipeline-seg {
+  flex: 1;
+  background: rgba(255, 255, 255, 0.04);
+  border: 1px solid rgba(180, 195, 220, 0.15);
+  border-radius: 8px;
+  padding: 10px;
+  text-align: center;
+}
+
+.pipeline-seg.done { border-color: rgba(127, 176, 240, 0.4); }
+.pipeline-seg.current { border-color: #ffd98a; }
+.pipeline-seg.frozen .seg-bar { background: rgba(240, 127, 127, 0.2); }
+
+.seg-name { font-size: 12px; color: #8fa3bf; margin-bottom: 8px; }
+
+.seg-bar {
+  height: 6px;
+  background: rgba(255, 255, 255, 0.1);
+  border-radius: 999px;
+  overflow: hidden;
+}
+
+.seg-fill {
+  height: 100%;
+  background: linear-gradient(90deg, #4a7fd0, #7fb0f0);
+  border-radius: 999px;
+  transition: width 0.4s ease;
+}
+
+.seg-num { font-size: 11px; color: #b8c4d8; margin-top: 6px; }
+
+.frozen-note { margin-top: 10px; font-size: 13px; color: #f07f7f; }
+
+.papers { margin-top: 16px; border-top: 1px dashed rgba(180, 195, 220, 0.25); padding-top: 12px; }
+.paper-item { font-size: 13px; color: #d8d6d0; margin: 4px 0; display: flex; gap: 10px; flex-wrap: wrap; }
+.paper-journal { color: #ffd98a; }
+.paper-rank { color: #8fa3bf; }
+.paper-rep { color: #7fb0f0; }
+</style>

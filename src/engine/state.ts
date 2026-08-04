@@ -1,4 +1,11 @@
-import type { ConditionExpr, EffectMap, GameStateData, StatKey, StatValue } from './types'
+import type {
+  ActionType,
+  ConditionExpr,
+  EffectMap,
+  GameStateData,
+  StatKey,
+  StatValue
+} from './types'
 
 export const DEFAULT_STATS: StatValue = {
   research: 10,
@@ -16,13 +23,37 @@ export const STAT_LABELS: Record<StatKey, string> = {
   reputation: '声望'
 }
 
+/** 每学期行动点数 */
+export const DEFAULT_ACTION_POINTS = 6
+
+/** 行动定义 */
+export const ACTION_DEFS: {
+  type: ActionType
+  label: string
+  desc: string
+  cost: number
+}[] = [
+  { type: 'experiment', label: '做实验', desc: '推进课题进度', cost: 1 },
+  { type: 'study', label: '上课学习', desc: '科研力 +', cost: 1 },
+  { type: 'social', label: '社交应酬', desc: '人脉 +', cost: 1 },
+  { type: 'rest', label: '休息放松', desc: '心态 +', cost: 1 },
+  { type: 'work', label: '打工赚钱', desc: '资金 +', cost: 1 }
+]
+
 export function createInitialState(): GameStateData {
   return {
     stage: 'undergrad',
     sceneId: 'title',
     stats: { ...DEFAULT_STATS },
     flags: {},
-    miniEndings: {}
+    miniEndings: {},
+    phase: 'scene',
+    semester: 1,
+    actionsLeft: DEFAULT_ACTION_POINTS,
+    actionPoints: DEFAULT_ACTION_POINTS,
+    projects: [],
+    papers: [],
+    eventHistory: []
   }
 }
 

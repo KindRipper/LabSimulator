@@ -1,0 +1,195 @@
+<script setup lang="ts">
+import { computed } from 'vue'
+import { useGameStore } from '../stores/game'
+import { ACTION_DEFS } from '../engine/state'
+import ResearchPanel from './ResearchPanel.vue'
+import StatsPanel from './StatsPanel.vue'
+import type { ActionType } from '../engine/types'
+
+const store = useGameStore()
+
+const dots = computed(() => {
+  const total = store.stateData.actionPoints
+  const left = store.stateData.actionsLeft
+  return Array.from({ length: total }, (_, i) => i < left)
+})
+
+function act(type: ActionType) {
+  store.doAction(type)
+}
+</script>
+
+<template>
+  <div class="turn-screen">
+    <div class="bg bg-lab_room"></div>
+
+    <div class="turn-header">
+      <span class="th-stage">{{ store.stageName }}</span>
+      <span class="th-semester">第 {{ store.stateData.semester }} 学期</span>
+      <span class="th-actions">
+        行动点
+        <span v-for="(on, i) in dots" :key="i" class="dot" :class="{ off: !on }"></span>
+        <span class="th-count">{{ store.stateData.actionsLeft }}/{{ store.stateData.actionPoints }}</span>
+      </span>
+      <button class="th-save" @click="store.manualSave()">存档</button>
+      <button class="th-save" @click="store.goTitle()">标题</button>
+    </div>
+
+    <div class="turn-main">
+      <div class="turn-left">
+        <ResearchPanel />
+        <div class="action-panel">
+          <button
+            v-for="a in ACTION_DEFS"
+            :key="a.type"
+            class="action-btn"
+            :disabled="store.stateData.actionsLeft <= 0"
+            @click="act(a.type)"
+          >
+            <span class="act-label">{{ a.label }}</span>
+            <span class="act-desc">{{ a.desc }}</span>
+          </button>
+        </div>
+      </div>
+      <StatsPanel />
+    </div>
+
+    <div v-if="store.lastLogs.length" class="log-strip">
+      <span v-for="(log, i) in store.lastLogs" :key="i" class="log-item">{{ log }}</span>
+    </div>
+
+    <div v-if="store.banner" class="banner">{{ store.banner }}</div>
+  </div>
+</template>
+
+<style scoped>
+.turn-screen {
+  position: relative;
+  width: 100%;
+  height: 100%;
+  overflow: hidden;
+}
+
+.turn-header {
+  position: absolute;
+  top: 0;
+  left: 0;
+  right: 0;
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  padding: 14px 22px;
+  background: rgba(8, 12, 20, 0.85);
+  border-bottom: 1px solid rgba(180, 195, 220, 0.2);
+  backdrop-filter: blur(6px);
+  z-index: 5;
+}
+
+.th-stage { font-size: 17px; font-weight: bold; color: #ffd98a; letter-spacing: 0.15em; }
+.th-semester { font-size: 14px; color: #b8c4d8; }
+
+.th-actions { display: flex; align-items: center; gap: 6px; margin-left: auto; font-size: 14px; color: #b8c4d8; }
+
+.dot {
+  width: 12px;
+  height: 12px;
+  border-radius: 50%;
+  background: #7fb0f0;
+  box-shadow: 0 0 6px rgba(127, 176, 240, 0.6);
+}
+.dot.off { background: rgba(255, 255, 255, 0.15); box-shadow: none; }
+
+.th-count { margin-left: 8px; font-size: 13px; color: #8fa3bf; }
+
+.th-save {
+  padding: 6px 14px;
+  font-family: inherit;
+  font-size: 13px;
+  color: #b8c4d8;
+  background: rgba(120, 150, 190, 0.12);
+  border: 1px solid rgba(180, 195, 220, 0.3);
+  border-radius: 6px;
+  cursor: pointer;
+}
+.th-save:hover { color: #e8e6e1; background: rgba(120, 150, 190, 0.25); }
+
+.turn-main {
+  position: absolute;
+  inset: 64px 0 0 0;
+  padding: 18px 22px 20px;
+  display: flex;
+  gap: 18px;
+  align-items: flex-start;
+}
+
+.turn-left {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  max-width: 860px;
+}
+
+.action-panel {
+  display: grid;
+  grid-template-columns: repeat(5, 1fr);
+  gap: 12px;
+}
+
+.action-btn {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  padding: 12px 10px;
+  font-family: inherit;
+  background: rgba(14, 20, 32, 0.88);
+  border: 1px solid rgba(180, 195, 220, 0.3);
+  border-radius: 8px;
+  cursor: pointer;
+  transition: all 0.18s;
+  text-align: center;
+}
+
+.action-btn:hover:not(:disabled) {
+  background: rgba(40, 58, 92, 0.9);
+  border-color: #ffd98a;
+  transform: translateY(-2px);
+}
+
+.action-btn:disabled { opacity: 0.35; cursor: not-allowed; }
+
+.act-label { font-size: 16px; color: #ffd98a; letter-spacing: 0.1em; }
+.act-desc { font-size: 12px; color: #8fa3bf; }
+
+.log-strip {
+  position: absolute;
+  bottom: 14px;
+  left: 22px;
+  display: flex;
+  gap: 12px;
+  flex-wrap: wrap;
+}
+
+.log-item {
+  font-size: 13px;
+  color: #d8d6d0;
+  background: rgba(8, 12, 20, 0.7);
+  border: 1px solid rgba(180, 195, 220, 0.2);
+  border-radius: 999px;
+  padding: 4px 12px;
+}
+
+.banner {
+  position: absolute;
+  top: 84px;
+  left: 50%;
+  transform: translateX(-50%);
+  padding: 8px 22px;
+  background: rgba(0, 0, 0, 0.7);
+  border: 1px solid rgba(255, 217, 138, 0.5);
+  border-radius: 999px;
+  font-size: 15px;
+  color: #ffd98a;
+  z-index: 6;
+}
+</style>

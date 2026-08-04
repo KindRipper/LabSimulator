@@ -1,8 +1,17 @@
 <script setup lang="ts">
 import { useGameStore } from '../stores/game'
 import { GAME_META } from '../content/meta'
+import { hasAutosave } from '../engine/saveSystem'
+import { ref } from 'vue'
 
 const store = useGameStore()
+const hasSave = ref(hasAutosave())
+
+function onContinue() {
+  if (!store.continueGame()) {
+    hasSave.value = false
+  }
+}
 </script>
 
 <template>
@@ -13,7 +22,7 @@ const store = useGameStore()
       <p class="game-subtitle">{{ GAME_META.subtitle }}</p>
       <div class="title-menu">
         <button class="menu-btn" @click="store.startNewGame()">开始游戏</button>
-        <button class="menu-btn" disabled title="开发中">继续游戏</button>
+        <button class="menu-btn" :disabled="!hasSave" @click="onContinue()">继续游戏</button>
         <button class="menu-btn" disabled title="开发中">读取存档</button>
       </div>
       <p class="version">v{{ GAME_META.version }} · 试玩版</p>
