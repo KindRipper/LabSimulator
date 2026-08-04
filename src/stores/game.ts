@@ -13,11 +13,13 @@ export interface EndedInfo {
   mini: boolean
 }
 
-/** 每个阶段允许的最大学期数 */
-const MAX_SEMESTERS = 6
-
 export const useGameStore = defineStore('game', () => {
   const stateData = ref<GameStateData>(createInitialState())
+
+  /** 学期数上限从阶段配置读取,默认 6 */
+  function stageMaxSemesters(): number {
+    return getContent().stages[stateData.value.stage]?.semesters ?? 6
+  }
   const currentSceneId = ref('title')
   const nodeIndex = ref(0)
   const pendingNode = ref<SceneNode | null>(null)
@@ -212,7 +214,7 @@ export const useGameStore = defineStore('game', () => {
 
   /** 学期结算:推进到下一学期(或阶段结算) */
   function settleSemester() {
-    if (stateData.value.semester >= MAX_SEMESTERS) {
+    if (stateData.value.semester >= stageMaxSemesters()) {
       enterSettle(true)
       return
     }

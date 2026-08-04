@@ -356,6 +356,40 @@ export const scenes: Record<string, Scene> = {
 
   undergrad_sem_6: {
     id: 'undergrad_sem_6',
+    bg: 'campus_path',
+    nodes: [
+      { type: 'line', line: { text: '第三年,过半了。实验台上你的样品瓶,已经攒了满满一抽屉。' } },
+      {
+        type: 'line',
+        line: {
+          speaker: 'mentor',
+          text: '你这学期的数据不错。再攒一点,就能凑一篇像样的论文了。'
+        }
+      },
+      { type: 'line', line: { text: '第 6 学期,开始了。' } },
+      { type: 'end' }
+    ]
+  },
+
+  undergrad_sem_7: {
+    id: 'undergrad_sem_7',
+    bg: 'campus_path',
+    nodes: [
+      { type: 'line', line: { text: '大四了。秋招的宣讲会挤满了人,保研名单也在辅导员桌上躺着。' } },
+      {
+        type: 'line',
+        line: {
+          speaker: 'senior',
+          text: '你这几年的成果,够格了。剩下的,就看你自己怎么选。'
+        }
+      },
+      { type: 'line', line: { text: '第 7 学期,开始了。' } },
+      { type: 'end' }
+    ]
+  },
+
+  undergrad_sem_8: {
+    id: 'undergrad_sem_8',
     bg: 'night_campus',
     nodes: [
       { type: 'line', line: { text: '最后一个学期。宿舍楼下的毕业横幅,已经挂起来了。' } },
@@ -366,7 +400,7 @@ export const scenes: Record<string, Scene> = {
           text: '喂,毕业季了。你打算怎么办?读研,还是工作?——先别急着回答,把手头的课题收尾。'
         }
       },
-      { type: 'line', line: { text: '最后的冲刺。第 6 学期,开始了。' } },
+      { type: 'line', line: { text: '最后的冲刺。第 8 学期,开始了。' } },
       { type: 'end' }
     ]
   },

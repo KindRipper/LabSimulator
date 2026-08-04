@@ -70,6 +70,8 @@ export interface StageDef {
   introScene: string
   /** 阶段结算场景(评估小结局) */
   settleScene: string
+  /** 本阶段学期数上限(学年×2),默认 6 */
+  semesters?: number
   /** 成果与数值门槛,后续 M1 使用 */
   requirements?: { stats?: Partial<StatValue>; projects?: number }
 }

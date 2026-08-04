@@ -7,6 +7,7 @@ export const stages: Record<string, StageDef> = {
     order: 1,
     introScene: 'title',
     settleScene: 'ch1_settle',
+    semesters: 8,
     requirements: { projects: 1 }
   },
   graduate: {
@@ -15,6 +16,7 @@ export const stages: Record<string, StageDef> = {
     order: 2,
     introScene: 'grad_intro',
     settleScene: 'grad_settle',
+    semesters: 2,
     requirements: { projects: 1 }
   },
   master: {
@@ -23,6 +25,7 @@ export const stages: Record<string, StageDef> = {
     order: 3,
     introScene: 'master_intro',
     settleScene: 'master_settle',
+    semesters: 4,
     requirements: { projects: 1 }
   },
   phd: {
@@ -31,6 +34,7 @@ export const stages: Record<string, StageDef> = {
     order: 4,
     introScene: 'phd_intro',
     settleScene: 'phd_settle',
+    semesters: 10,
     requirements: { projects: 2 }
   },
   postdoc: {
@@ -39,6 +43,7 @@ export const stages: Record<string, StageDef> = {
     order: 5,
     introScene: 'postdoc_intro',
     settleScene: 'postdoc_settle',
+    semesters: 4,
     requirements: { projects: 2 }
   },
   lecturer: {
@@ -47,6 +52,7 @@ export const stages: Record<string, StageDef> = {
     order: 6,
     introScene: 'lecturer_intro',
     settleScene: 'lecturer_settle',
+    semesters: 6,
     requirements: { projects: 1 }
   },
   associate: {
@@ -55,6 +61,7 @@ export const stages: Record<string, StageDef> = {
     order: 7,
     introScene: 'associate_intro',
     settleScene: 'associate_settle',
+    semesters: 6,
     requirements: { projects: 2 }
   },
   professor: {
@@ -63,6 +70,7 @@ export const stages: Record<string, StageDef> = {
     order: 8,
     introScene: 'professor_intro',
     settleScene: 'final_settle',
+    semesters: 4,
     requirements: { projects: 1 }
   }
 }
