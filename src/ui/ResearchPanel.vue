@@ -2,7 +2,12 @@
 import { computed } from 'vue'
 import { useGameStore } from '../stores/game'
 import { getContent } from '../content'
-import { getActiveProjectState, JOURNAL_LABELS, PIPELINE_LABELS } from '../engine/researchEngine'
+import {
+  getActiveProjectState,
+  JOURNAL_LABELS,
+  PIPELINE_LABELS
+} from '../engine/researchEngine'
+import type { ProjectDef } from '../engine/types'
 
 const store = useGameStore()
 
@@ -11,6 +16,14 @@ const activeProject = computed(() => {
   if (!ps) return null
   const def = getContent().projects[ps.projectId]
   return { state: ps, def }
+})
+
+/** 当前阶段可选的课题池(排除已完成的课题) */
+const projectPool = computed<ProjectDef[]>(() => {
+  const doneIds = new Set(store.stateData.papers.map((p) => p.projectId))
+  return Object.values(getContent().projects).filter(
+    (p) => p.stage === store.stateData.stage && !doneIds.has(p.id)
+  )
 })
 
 const authorRankName = computed(() => {
@@ -22,8 +35,23 @@ const authorRankName = computed(() => {
 <template>
   <div class="research-panel">
     <div v-if="!activeProject" class="no-project">
-      <p class="rp-title">没有进行中的课题</p>
-      <p class="rp-hint">在实验室里先做点「能发表的东西」吧——做实验会推进课题,但你需要先有课题。</p>
+      <p class="rp-title">选择一个新的课题</p>
+      <p class="rp-hint">课题的难度、期刊档次与回报各不相同,选一个适合你当前实力的。</p>
+      <div class="pool">
+        <button
+          v-for="p in projectPool"
+          :key="p.id"
+          class="pool-btn"
+          @click="store.startProject(p.id)"
+        >
+          <span class="pool-title">{{ p.title }}</span>
+          <span class="pool-meta">
+            难度{{ '●'.repeat(Math.max(1, p.difficulty - 1)) }}
+            目标:{{ JOURNAL_LABELS[p.targetJournal] }}
+            声望 +{{ p.reputationReward }}
+          </span>
+        </button>
+      </div>
     </div>
 
     <template v-else>
@@ -86,11 +114,36 @@ const authorRankName = computed(() => {
   min-height: 170px;
 }
 
-.no-project { text-align: center; padding: 26px 0; }
+.no-project { padding: 6px 0; }
 
 .rp-title { font-size: 17px; font-weight: bold; color: #ffd98a; letter-spacing: 0.08em; }
 .rp-title.small { font-size: 14px; margin-bottom: 8px; }
-.rp-hint { font-size: 13px; color: #8fa3bf; margin: 8px 0 0; }
+.rp-hint { font-size: 13px; color: #8fa3bf; margin: 8px 0 14px; }
+
+.pool { display: grid; grid-template-columns: repeat(auto-fill, minmax(240px, 1fr)); gap: 10px; }
+
+.pool-btn {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  padding: 12px 14px;
+  font-family: inherit;
+  text-align: left;
+  background: rgba(14, 20, 32, 0.9);
+  border: 1px solid rgba(180, 195, 220, 0.28);
+  border-radius: 8px;
+  cursor: pointer;
+  transition: all 0.18s;
+}
+
+.pool-btn:hover {
+  background: rgba(40, 58, 92, 0.9);
+  border-color: #ffd98a;
+  transform: translateY(-2px);
+}
+
+.pool-title { font-size: 14px; color: #e8e6e1; }
+.pool-meta { font-size: 12px; color: #8fa3bf; }
 
 .rp-head { display: flex; align-items: center; gap: 10px; margin-bottom: 14px; flex-wrap: wrap; }
 

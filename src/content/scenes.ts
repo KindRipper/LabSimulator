@@ -156,7 +156,16 @@ export const scenes: Record<string, Scene> = {
     id: 'settle_check',
     bg: 'night_campus',
     nodes: [
-      { type: 'branch', condition: 'stat:reputation>=15', then: 'settle_good', otherwise: 'settle_mid' }
+      { type: 'line', line: { text: '回顾这四年,你交出了一份答卷。' } },
+      { type: 'branch', condition: 'flag:paperCount>=2 || flag:bestJournal==A', then: 'settle_good', otherwise: 'settle_check2' }
+    ]
+  },
+
+  settle_check2: {
+    id: 'settle_check2',
+    bg: 'night_campus',
+    nodes: [
+      { type: 'branch', condition: 'flag:paperCount>=1', then: 'settle_mid', otherwise: 'settle_work' }
     ]
   },
 
@@ -175,8 +184,18 @@ export const scenes: Record<string, Scene> = {
     bg: 'night_campus',
     nodes: [
       { type: 'line', line: { text: '你勉强完成了毕业要求,论文算不上惊艳,但也留下了名字。' } },
-      { type: 'line', line: { text: '离理想还差一点,但路还长。' } },
+      { type: 'line', line: { text: '离理想还差一点,但路还长。考研的教室里,你的座位亮了很久。' } },
       { type: 'end', ending: 'mini_ug_ordinary' }
+    ]
+  },
+
+  settle_work: {
+    id: 'settle_work',
+    bg: 'night_campus',
+    nodes: [
+      { type: 'line', line: { text: '四年过去,你的简历上没有论文,只有一摞社团和实习的经历。' } },
+      { type: 'line', line: { text: '「科研不适合我。」你递出了简历,走向另一条路。' } },
+      { type: 'end', ending: 'mini_ug_work' }
     ]
   },
 
@@ -185,8 +204,136 @@ export const scenes: Record<string, Scene> = {
     bg: 'night_campus',
     nodes: [
       { type: 'line', line: { text: '论文的 deadline 一拖再拖,导师的电话一个比一个急。' } },
-      { type: 'line', line: { text: '你毕业了,但没有论文。嗯,至少……毕业了?或者,并没有。' } },
+      { type: 'line', line: { text: '毕业典礼上,别人拿到了学位证。你拿到的,是一张延毕通知单。' } },
       { type: 'end', ending: 'mini_ug_fail' }
+    ]
+  },
+
+  // ---------- 学期剧情 ----------
+
+  undergrad_sem_2: {
+    id: 'undergrad_sem_2',
+    bg: 'lab_room',
+    nodes: [
+      { type: 'line', line: { text: '新的学期开始。组会的惯例是:每个人汇报上周进展。' } },
+      {
+        type: 'line',
+        line: {
+          speaker: 'mentor',
+          text: '来,新同学先来。说说你的实验做到哪一步了?'
+        }
+      },
+      {
+        type: 'choice',
+        choices: [
+          {
+            text: '拿出准备好的数据,讲得头头是道',
+            effects: { stats: { research: 2, network: 1 } },
+            goto: 'sem2_done'
+          },
+          {
+            text: '支支吾吾,被问住了',
+            effects: { stats: { mental: -3 } },
+            goto: 'sem2_done'
+          },
+          {
+            text: '「我主要是来学习的,先听听大家的」',
+            effects: { stats: { network: 2 } },
+            goto: 'sem2_done'
+          }
+        ]
+      }
+    ]
+  },
+
+  sem2_done: {
+    id: 'sem2_done',
+    bg: 'lab_room',
+    nodes: [
+      {
+        type: 'line',
+        line: {
+          speaker: 'senior',
+          text: '组会嘛,谁没被怼过几次。习惯就好。加油,这学期争取把实验做完。'
+        }
+      },
+      { type: 'line', line: { text: '第 2 学期,开始了。' } },
+      { type: 'end' }
+    ]
+  },
+
+  undergrad_sem_3: {
+    id: 'undergrad_sem_3',
+    bg: 'campus_path',
+    nodes: [
+      { type: 'line', line: { text: '期中。学院下发「大学生创新项目」申报通知,导师转发了链接给你。' } },
+      {
+        type: 'line',
+        line: {
+          speaker: 'mentor',
+          text: '申报成功的话,经费 5000 元,够你买试剂了。试试?'
+        }
+      },
+      {
+        type: 'choice',
+        choices: [
+          {
+            text: '拼一把,通宵写申报书',
+            effects: { stats: { mental: -4 }, flags: { grantApplied: true } },
+            goto: 'sem3_grant'
+          },
+          {
+            text: '「我论文都忙不过来,算了」',
+            effects: {},
+            goto: 'sem3_no_grant'
+          }
+        ]
+      }
+    ]
+  },
+
+  sem3_grant: {
+    id: 'sem3_grant',
+    bg: 'campus_path',
+    nodes: [
+      { type: 'line', line: { text: '一个月后,立项名单公示——你的名字赫然在列。' } },
+      { type: 'line', line: { text: '资金 +20!你的实验,终于不用再省着用了。' } },
+      { type: 'effects', effects: { stats: { money: 20 } }, next: 'sem3_done' }
+    ]
+  },
+
+  sem3_no_grant: {
+    id: 'sem3_no_grant',
+    bg: 'campus_path',
+    nodes: [
+      { type: 'line', line: { text: '你把申报的事搁在一边,继续埋头实验。' } },
+      { type: 'end' }
+    ]
+  },
+
+  sem3_done: {
+    id: 'sem3_done',
+    bg: 'campus_path',
+    nodes: [
+      { type: 'line', line: { text: '第 3 学期,开始了。' } },
+      { type: 'end' }
+    ]
+  },
+
+  undergrad_sem_4: {
+    id: 'undergrad_sem_4',
+    bg: 'night_campus',
+    nodes: [
+      { type: 'line', line: { text: '最后一个学期。宿舍楼下的毕业横幅,已经挂起来了。' } },
+      {
+        type: 'line',
+        line: {
+          speaker: 'senior',
+          text: '喂,毕业季了。你打算怎么办?读研,还是工作?——先别急着回答,把手头的课题收尾。'
+        }
+      },
+      { type: 'line', line: { text: '最后的冲刺。第 4 学期,开始了。' } },
+      { type: 'end' }
     ]
   },
 
@@ -298,6 +445,117 @@ export const scenes: Record<string, Scene> = {
         }
       },
       { type: 'line', line: { text: '几句闲聊,却让你心里踏实了不少。' } },
+      { type: 'end' }
+    ]
+  },
+
+  ev_funding_cut_scene: {
+    id: 'ev_funding_cut_scene',
+    bg: 'lab_room',
+    nodes: [
+      {
+        type: 'line',
+        line: {
+          speaker: 'mentor',
+          text: '学院今年的经费拨得紧,课题组买试剂的预算,砍了三分之一。'
+        }
+      },
+      {
+        type: 'line',
+        line: {
+          speaker: 'senior',
+          text: '接下来实验省着点用,量具小心点刷。还有,别把样品浪费了。'
+        }
+      },
+      { type: 'line', line: { text: '你的钱包,也感受到了寒意。' } },
+      { type: 'end' }
+    ]
+  },
+
+  ev_mate_leave_scene: {
+    id: 'ev_mate_leave_scene',
+    bg: 'lab_room',
+    nodes: [
+      {
+        type: 'line',
+        line: {
+          speaker: 'senior',
+          text: '我这周请假回家,实验你自己盯着点。仪器操作说明书在第三个抽屉,出问题打师兄电话。'
+        }
+      },
+      { type: 'line', line: { text: '师姐不在,实验室的重担压到了你身上。' } },
+      {
+        type: 'choice',
+        choices: [
+          {
+            text: '熬夜钻研说明书,把仪器摸透',
+            effects: { stats: { research: 3, mental: -2 } },
+            goto: 'ev_mate_leave_done'
+          },
+          {
+            text: '给师兄打电话,请他远程指导',
+            effects: { stats: { network: 2 } },
+            goto: 'ev_mate_leave_done'
+          },
+          {
+            text: '反正没人管,摸鱼一天',
+            effects: { stats: { mental: 2 } },
+            goto: 'ev_mate_leave_done'
+          }
+        ]
+      }
+    ]
+  },
+
+  ev_mate_leave_done: {
+    id: 'ev_mate_leave_done',
+    bg: 'lab_room',
+    nodes: [
+      { type: 'line', line: { text: '一周后,师姐回来了,实验室一切照旧。你松了口气。' } },
+      { type: 'end' }
+    ]
+  },
+
+  ev_dinner_scene: {
+    id: 'ev_dinner_scene',
+    bg: 'campus_path',
+    nodes: [
+      {
+        type: 'line',
+        line: {
+          speaker: 'senior',
+          text: '今晚课题组聚餐,导师请客!听说经费下来了一笔,不去白不去。'
+        }
+      },
+      {
+        type: 'choice',
+        choices: [
+          {
+            text: '去!吃顿好的顺便拉近关系',
+            effects: { stats: { network: 3, mental: 2, money: -5 } },
+            goto: 'ev_dinner_done'
+          },
+          {
+            text: '不去了,实验室还有一摊事',
+            effects: { stats: { mental: -2 } },
+            goto: 'ev_dinner_done'
+          }
+        ]
+      }
+    ]
+  },
+
+  ev_dinner_done: {
+    id: 'ev_dinner_done',
+    bg: 'campus_path',
+    nodes: [
+      {
+        type: 'line',
+        line: {
+          speaker: 'senior',
+          text: '实验室的感情,都是饭桌上吃出来的。下次记得来啊。'
+        }
+      },
       { type: 'end' }
     ]
   }

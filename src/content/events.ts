@@ -57,5 +57,29 @@ export const events: Record<string, RandomEventDef> = {
       { op: 'modifyStat', stat: 'research', delta: 3 },
       { op: 'modifyStat', stat: 'mental', delta: 3 }
     ]
+  },
+  ev_funding_cut: {
+    id: 'ev_funding_cut',
+    weight: 1,
+    once: false,
+    trigger: { stage: 'undergrad', chance: 0.06 },
+    sceneId: 'ev_funding_cut_scene',
+    actions: [{ op: 'modifyStat', stat: 'money', delta: -12 }]
+  },
+  ev_mate_leave: {
+    id: 'ev_mate_leave',
+    weight: 1,
+    once: false,
+    trigger: { stage: 'undergrad', chance: 0.08 },
+    sceneId: 'ev_mate_leave_scene',
+    actions: []
+  },
+  ev_dinner: {
+    id: 'ev_dinner',
+    weight: 1,
+    once: false,
+    trigger: { stage: 'undergrad', chance: 0.08 },
+    sceneId: 'ev_dinner_scene',
+    actions: []
   }
 }

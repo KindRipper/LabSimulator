@@ -1,12 +1,14 @@
 <script setup lang="ts">
-import { computed } from 'vue'
+import { computed, ref } from 'vue'
 import { useGameStore } from '../stores/game'
 import { ACTION_DEFS } from '../engine/state'
 import ResearchPanel from './ResearchPanel.vue'
 import StatsPanel from './StatsPanel.vue'
+import SaveMenu from './SaveMenu.vue'
 import type { ActionType } from '../engine/types'
 
 const store = useGameStore()
+const showSaveMenu = ref(false)
 
 const dots = computed(() => {
   const total = store.stateData.actionPoints
@@ -31,7 +33,7 @@ function act(type: ActionType) {
         <span v-for="(on, i) in dots" :key="i" class="dot" :class="{ off: !on }"></span>
         <span class="th-count">{{ store.stateData.actionsLeft }}/{{ store.stateData.actionPoints }}</span>
       </span>
-      <button class="th-save" @click="store.manualSave()">存档</button>
+      <button class="th-save" @click="showSaveMenu = true">存档</button>
       <button class="th-save" @click="store.goTitle()">标题</button>
     </div>
 
@@ -59,6 +61,8 @@ function act(type: ActionType) {
     </div>
 
     <div v-if="store.banner" class="banner">{{ store.banner }}</div>
+
+    <SaveMenu v-if="showSaveMenu" mode="save" @close="showSaveMenu = false" />
   </div>
 </template>
 

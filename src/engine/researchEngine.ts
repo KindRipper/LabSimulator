@@ -66,6 +66,12 @@ export function advanceProject(
       }
       state.papers.push(paper)
       state.stats.reputation = Math.min(100, state.stats.reputation + paper.reputation)
+      // 记录统计标记,供结算分支使用
+      state.flags['paperCount'] = state.papers.length
+      const tiers = ['C', 'B', 'A', 'top']
+      const curIdx = tiers.indexOf(paper.journal)
+      const bestIdx = tiers.indexOf(String(state.flags['bestJournal'] ?? 'C'))
+      if (curIdx > bestIdx) state.flags['bestJournal'] = paper.journal
       return paper
     }
   }

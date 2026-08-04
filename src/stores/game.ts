@@ -49,7 +49,12 @@ export const useGameStore = defineStore('game', () => {
   }
 
   function continueGame(): boolean {
-    const s = loadGame('auto')
+    return loadFromSlot('auto')
+  }
+
+  /** 从指定存档槽恢复 */
+  function loadFromSlot(slotName: string): boolean {
+    const s = loadGame(slotName)
     if (!s) return false
     stateData.value = s
     currentSceneId.value = s.sceneId
@@ -62,6 +67,13 @@ export const useGameStore = defineStore('game', () => {
       run()
     }
     return true
+  }
+
+  /** 保存到指定槽位 */
+  function saveToSlot(slotName: string) {
+    saveGame(slotName, stateData.value)
+    banner.value = '已存档'
+    setTimeout(() => (banner.value = ''), 2000)
   }
 
   function goTitle() {
@@ -152,10 +164,19 @@ export const useGameStore = defineStore('game', () => {
         return
       }
       nextSemester(stateData.value)
-      banner.value = `第 ${stateData.value.semester} 学期开始了`
-      setTimeout(() => (banner.value = ''), 3000)
       // 自动存档
       saveGame('auto', stateData.value)
+      // 学期开场剧情(约定场景 id:{stage}_sem_{semester},内容未提供则直接进入回合)
+      const introScene = `${stateData.value.stage}_sem_${stateData.value.semester}`
+      if (getContent().scenes[introScene]) {
+        currentSceneId.value = introScene
+        nodeIndex.value = 0
+        pendingNode.value = null
+        run()
+        return
+      }
+      banner.value = `第 ${stateData.value.semester} 学期开始了`
+      setTimeout(() => (banner.value = ''), 3000)
     }
   }
 
@@ -182,6 +203,15 @@ export const useGameStore = defineStore('game', () => {
     setTimeout(() => (banner.value = ''), 2000)
   }
 
+  /** 开始新课题 */
+  function startProject(projectId: string) {
+    const def = getContent().projects[projectId]
+    if (!def || def.stage !== stateData.value.stage) return
+    addProject(stateData.value, def)
+    banner.value = `已接课题「${def.title}」`
+    setTimeout(() => (banner.value = ''), 2500)
+  }
+
   return {
     stateData,
     currentSceneId,
@@ -195,10 +225,13 @@ export const useGameStore = defineStore('game', () => {
     currentChoices,
     startNewGame,
     continueGame,
+    loadFromSlot,
+    saveToSlot,
     goTitle,
     next,
     select,
     doAction,
-    manualSave
+    manualSave,
+    startProject
   }
 })

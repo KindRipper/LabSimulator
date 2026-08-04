@@ -1,16 +1,23 @@
 <script setup lang="ts">
+import { ref } from 'vue'
 import { useGameStore } from '../stores/game'
 import { GAME_META } from '../content/meta'
 import { hasAutosave } from '../engine/saveSystem'
-import { ref } from 'vue'
+import SaveMenu from './SaveMenu.vue'
 
 const store = useGameStore()
+const showLoadMenu = ref(false)
 const hasSave = ref(hasAutosave())
 
 function onContinue() {
   if (!store.continueGame()) {
     hasSave.value = false
   }
+}
+
+function onLoadMenuClose() {
+  showLoadMenu.value = false
+  hasSave.value = hasAutosave()
 }
 </script>
 
@@ -23,10 +30,12 @@ function onContinue() {
       <div class="title-menu">
         <button class="menu-btn" @click="store.startNewGame()">开始游戏</button>
         <button class="menu-btn" :disabled="!hasSave" @click="onContinue()">继续游戏</button>
-        <button class="menu-btn" disabled title="开发中">读取存档</button>
+        <button class="menu-btn" @click="showLoadMenu = true">读取存档</button>
       </div>
       <p class="version">v{{ GAME_META.version }} · 试玩版</p>
     </div>
+
+    <SaveMenu v-if="showLoadMenu" mode="load" @close="onLoadMenuClose()" />
   </div>
 </template>
 

@@ -110,6 +110,21 @@ export function evalCondition(expr: ConditionExpr, state: GameStateData): boolea
     }
   }
 
+  const flagNumMatch = s.match(/^flag:([\w.-]+)\s*(>=|<=|==|>|<)\s*(-?\d+)$/)
+  if (flagNumMatch) {
+    const key = flagNumMatch[1]
+    const op = flagNumMatch[2]
+    const value = Number(flagNumMatch[3])
+    const current = Number(state.flags[key] ?? 0)
+    switch (op) {
+      case '>=': return current >= value
+      case '<=': return current <= value
+      case '==': return current === value
+      case '>': return current > value
+      case '<': return current < value
+    }
+  }
+
   const flagMatch = s.match(/^flag:([\w.-]+)(?:\s*==\s*(.+))?$/)
   if (flagMatch) {
     const key = flagMatch[1]
