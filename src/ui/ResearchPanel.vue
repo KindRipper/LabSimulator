@@ -71,6 +71,7 @@ const authorRankName = computed(() => {
           :class="{
             done: i < activeProject.state.stageIndex,
             current: i === activeProject.state.stageIndex,
+            todo: i > activeProject.state.stageIndex,
             frozen: i === activeProject.state.stageIndex && activeProject.state.frozen > 0
           }"
         >
@@ -78,11 +79,11 @@ const authorRankName = computed(() => {
           <div class="seg-bar">
             <div
               class="seg-fill"
-              :style="{ width: `${i < activeProject.state.stageIndex ? 100 : activeProject.state.progress}%` }"
+              :style="{ width: `${i < activeProject.state.stageIndex ? 100 : i === activeProject.state.stageIndex ? activeProject.state.progress : 0}%` }"
             ></div>
           </div>
           <div class="seg-num">
-            {{ i < activeProject.state.stageIndex ? '✓' : activeProject.state.frozen > 0 ? `冻结${activeProject.state.frozen}` : `${Math.floor(i === activeProject.state.stageIndex ? activeProject.state.progress : 100)}%` }}
+            {{ i < activeProject.state.stageIndex ? '✓ 完成' : i > activeProject.state.stageIndex ? '待开始' : activeProject.state.frozen > 0 ? `冻结${activeProject.state.frozen}` : `${Math.floor(activeProject.state.progress)}%` }}
           </div>
         </div>
       </div>
@@ -170,6 +171,7 @@ const authorRankName = computed(() => {
 
 .pipeline-seg.done { border-color: rgba(127, 176, 240, 0.4); }
 .pipeline-seg.current { border-color: #ffd98a; }
+.pipeline-seg.todo { opacity: 0.55; }
 .pipeline-seg.frozen .seg-bar { background: rgba(240, 127, 127, 0.2); }
 
 .seg-name { font-size: 12px; color: #8fa3bf; margin-bottom: 8px; }
