@@ -191,7 +191,8 @@ export const useGameStore = defineStore('game', () => {
     if (result.logs.length) lastLogs.value = result.logs
 
     if (result.eventSceneId) {
-      // 切入事件场景;学期结算在事件场景播放结束后由 backToTurn 补执行
+      // 切入事件场景(必须切换 phase,否则回合界面会覆盖场景显示)
+      stateData.value.phase = 'scene'
       currentSceneId.value = result.eventSceneId
       nodeIndex.value = 0
       pendingNode.value = null
