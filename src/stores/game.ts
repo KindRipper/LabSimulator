@@ -154,6 +154,14 @@ export const useGameStore = defineStore('game', () => {
       pendingEventActions.value = null
       lastLogs.value = applyEventActions(stateData.value, pending.data, pending.actions)
     }
+    // 事件场景播放结束后:若阶段已达标 → 阶段结算;否则若行动点耗尽 → 学期结算
+    if (checkStageComplete(stateData.value, getContent())) {
+      enterSettle(false)
+      return
+    }
+    if (stateData.value.actionsLeft <= 0) {
+      settleSemester()
+    }
   }
 
   /** 对话继续 */
@@ -183,7 +191,7 @@ export const useGameStore = defineStore('game', () => {
     if (result.logs.length) lastLogs.value = result.logs
 
     if (result.eventSceneId) {
-      // 切入事件场景
+      // 切入事件场景;学期结算在事件场景播放结束后由 backToTurn 补执行
       currentSceneId.value = result.eventSceneId
       nodeIndex.value = 0
       pendingNode.value = null
@@ -197,25 +205,31 @@ export const useGameStore = defineStore('game', () => {
     }
 
     if (result.semesterEnded) {
-      if (stateData.value.semester >= MAX_SEMESTERS) {
-        enterSettle(true)
-        return
-      }
-      nextSemester(stateData.value)
-      // 自动存档
-      saveGame('auto', stateData.value)
-      // 学期开场剧情(约定场景 id:{stage}_sem_{semester},内容未提供则直接进入回合)
-      const introScene = `${stateData.value.stage}_sem_${stateData.value.semester}`
-      if (getContent().scenes[introScene]) {
-        currentSceneId.value = introScene
-        nodeIndex.value = 0
-        pendingNode.value = null
-        run()
-        return
-      }
-      banner.value = `第 ${stateData.value.semester} 学期开始了`
-      setTimeout(() => (banner.value = ''), 3000)
+      settleSemester()
     }
+  }
+
+  /** 学期结算:推进到下一学期(或阶段结算) */
+  function settleSemester() {
+    if (stateData.value.semester >= MAX_SEMESTERS) {
+      enterSettle(true)
+      return
+    }
+    nextSemester(stateData.value)
+    // 自动存档
+    saveGame('auto', stateData.value)
+    // 学期开场剧情(约定场景 id:{stage}_sem_{semester},内容未提供则直接进入回合)
+    const introScene = `${stateData.value.stage}_sem_${stateData.value.semester}`
+    if (getContent().scenes[introScene]) {
+      stateData.value.phase = 'scene'
+      currentSceneId.value = introScene
+      nodeIndex.value = 0
+      pendingNode.value = null
+      run()
+      return
+    }
+    banner.value = `第 ${stateData.value.semester} 学期开始了`
+    setTimeout(() => (banner.value = ''), 3000)
   }
 
   /** 阶段结算 */
