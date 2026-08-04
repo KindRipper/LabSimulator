@@ -169,6 +169,8 @@ export interface PaperRecord {
   journal: JournalTier
   authorRank: number
   reputation: number
+  /** 发表时所在阶段 */
+  stage: StageId
 }
 
 /** 随机事件触发条件 */

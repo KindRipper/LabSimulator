@@ -14,7 +14,7 @@ export interface EndedInfo {
 }
 
 /** 每个阶段允许的最大学期数 */
-const MAX_SEMESTERS = 4
+const MAX_SEMESTERS = 6
 
 export const useGameStore = defineStore('game', () => {
   const stateData = ref<GameStateData>(createInitialState())
@@ -94,13 +94,44 @@ export const useGameStore = defineStore('game', () => {
     if (pendingNode.value?.type === 'end') {
       const endingId = pendingNode.value.ending
       if (endingId) {
-        ended.value = { endingId, mini: true }
+        const data = getContent()
+        const mini = Boolean(data.miniEndings[endingId])
+        ended.value = { endingId, mini }
         stateData.value.flags['lastEnding'] = endingId
+        // 记录小结局路线(供大结局结算参考)
+        if (mini) {
+          const miniEnd = data.miniEndings[endingId]
+          stateData.value.miniEndings[endingId] = miniEnd.nextStage ?? ''
+        }
       } else {
         // 场景自然结束 → 回到回合(并应用挂起的事件动作)
         backToTurn()
       }
     }
+  }
+
+  /** 阶段衔接:结算小结局后进入下一阶段 */
+  function advanceStage(nextStageId: string) {
+    const def = getContent().stages[nextStageId]
+    if (!def) return
+    const s = stateData.value
+    s.stage = def.id
+    s.semester = 1
+    s.actionsLeft = s.actionPoints
+    // 跨阶段课题作废(毕业/晋升后不再继续旧课题),成果与数值保留
+    s.projects = []
+    s.phase = 'scene'
+    ended.value = null
+    currentSceneId.value = def.introScene
+    nodeIndex.value = 0
+    pendingNode.value = null
+    if (def.introScene && getContent().scenes[def.introScene]) {
+      run()
+    } else {
+      // 无开场剧情,直接进入回合
+      s.phase = 'turn'
+    }
+    saveGame('auto', s)
   }
 
   function backToTurn() {
@@ -232,6 +263,7 @@ export const useGameStore = defineStore('game', () => {
     select,
     doAction,
     manualSave,
-    startProject
+    startProject,
+    advanceStage
   }
 })

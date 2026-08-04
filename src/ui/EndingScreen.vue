@@ -7,10 +7,24 @@ const store = useGameStore()
 
 const info = computed(() => {
   if (!store.ended) return null
+  const data = getContent()
   if (store.ended.mini) {
-    return getContent().miniEndings[store.ended.endingId]
+    return data.miniEndings[store.ended.endingId] ?? null
   }
-  return getContent().endings[store.ended.endingId] ?? null
+  return data.endings[store.ended.endingId] ?? null
+})
+
+const nextStageName = computed(() => {
+  if (!store.ended?.mini) return null
+  const mini = info.value as { nextStage?: string } | null
+  if (!mini?.nextStage) return null
+  return getContent().stages[mini.nextStage]?.name ?? null
+})
+
+const isFinal = computed(() => {
+  if (!store.ended) return false
+  if (!store.ended.mini) return true
+  return !nextStageName.value
 })
 </script>
 
@@ -18,11 +32,18 @@ const info = computed(() => {
   <div class="ending-screen">
     <div class="bg bg-night_campus"></div>
     <div class="ending-content">
-      <p class="ending-badge">阶段小结局</p>
+      <p class="ending-badge">{{ isFinal ? '终局结局' : '阶段小结局' }}</p>
       <h1 class="ending-title">{{ info?.title ?? '——' }}</h1>
       <p class="ending-desc">{{ info?.description ?? '' }}</p>
       <div class="ending-actions">
-        <button class="menu-btn" @click="store.startNewGame()">重新开始</button>
+        <button
+          v-if="nextStageName"
+          class="menu-btn primary"
+          @click="store.advanceStage((info as { nextStage: string }).nextStage)"
+        >
+          进入下一阶段:{{ nextStageName }} →
+        </button>
+        <button v-else class="menu-btn" @click="store.startNewGame()">重新开始</button>
         <button class="menu-btn" @click="store.goTitle()">返回标题</button>
       </div>
     </div>
@@ -75,6 +96,8 @@ const info = computed(() => {
   display: flex;
   gap: 18px;
   margin-top: 30px;
+  flex-wrap: wrap;
+  justify-content: center;
 }
 
 .menu-btn {
@@ -95,4 +118,11 @@ const info = computed(() => {
   border-color: #9fb4d8;
   transform: translateY(-1px);
 }
+
+.menu-btn.primary {
+  background: rgba(255, 217, 138, 0.15);
+  border-color: #ffd98a;
+  color: #ffd98a;
+}
+.menu-btn.primary:hover { background: rgba(255, 217, 138, 0.3); }
 </style>

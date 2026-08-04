@@ -4,6 +4,8 @@ import { validateContent } from '../mods/validation'
 import { characters } from './characters'
 import { stages } from './stages'
 import { scenes } from './scenes'
+import { careerScenes } from './scenes_career'
+import { careerScenes2 } from './scenes_career2'
 import { miniEndings, endings } from './endings'
 import { projects } from './projects'
 import { events } from './events'
@@ -14,7 +16,7 @@ function buildBaseContent(): GameData {
   return {
     characters,
     stages,
-    scenes,
+    scenes: { ...scenes, ...careerScenes, ...careerScenes2 },
     miniEndings,
     endings,
     projects,

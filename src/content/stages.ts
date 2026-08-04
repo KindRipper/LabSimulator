@@ -9,11 +9,60 @@ export const stages: Record<string, StageDef> = {
     settleScene: 'ch1_settle',
     requirements: { projects: 1 }
   },
-  graduate: { id: 'graduate', name: '本科毕业', order: 2, introScene: '', settleScene: '' },
-  master: { id: 'master', name: '硕士', order: 3, introScene: '', settleScene: '' },
-  phd: { id: 'phd', name: '博士', order: 4, introScene: '', settleScene: '' },
-  postdoc: { id: 'postdoc', name: '博士后', order: 5, introScene: '', settleScene: '' },
-  lecturer: { id: 'lecturer', name: '讲师', order: 6, introScene: '', settleScene: '' },
-  associate: { id: 'associate', name: '副教授', order: 7, introScene: '', settleScene: '' },
-  professor: { id: 'professor', name: '教授/实验室负责人', order: 8, introScene: '', settleScene: '' }
+  graduate: {
+    id: 'graduate',
+    name: '本科毕业',
+    order: 2,
+    introScene: 'grad_intro',
+    settleScene: 'grad_settle',
+    requirements: { projects: 1 }
+  },
+  master: {
+    id: 'master',
+    name: '硕士',
+    order: 3,
+    introScene: 'master_intro',
+    settleScene: 'master_settle',
+    requirements: { projects: 1 }
+  },
+  phd: {
+    id: 'phd',
+    name: '博士',
+    order: 4,
+    introScene: 'phd_intro',
+    settleScene: 'phd_settle',
+    requirements: { projects: 2 }
+  },
+  postdoc: {
+    id: 'postdoc',
+    name: '博士后',
+    order: 5,
+    introScene: 'postdoc_intro',
+    settleScene: 'postdoc_settle',
+    requirements: { projects: 2 }
+  },
+  lecturer: {
+    id: 'lecturer',
+    name: '讲师',
+    order: 6,
+    introScene: 'lecturer_intro',
+    settleScene: 'lecturer_settle',
+    requirements: { projects: 1 }
+  },
+  associate: {
+    id: 'associate',
+    name: '副教授',
+    order: 7,
+    introScene: 'associate_intro',
+    settleScene: 'associate_settle',
+    requirements: { projects: 2 }
+  },
+  professor: {
+    id: 'professor',
+    name: '教授/实验室负责人',
+    order: 8,
+    introScene: 'professor_intro',
+    settleScene: 'final_settle',
+    requirements: { projects: 1 }
+  }
 }

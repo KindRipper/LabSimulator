@@ -62,7 +62,8 @@ export function advanceProject(
         title: def.title,
         journal: def.targetJournal,
         authorRank: ps.authorRank,
-        reputation: Math.round(def.reputationReward * coeff)
+        reputation: Math.round(def.reputationReward * coeff),
+        stage: state.stage
       }
       state.papers.push(paper)
       state.stats.reputation = Math.min(100, state.stats.reputation + paper.reputation)

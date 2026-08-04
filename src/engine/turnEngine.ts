@@ -195,10 +195,12 @@ function evalSimpleCondition(expr: string, state: GameStateData): boolean {
   return true
 }
 
+/** 阶段达标:本阶段新增论文数达到需求 */
 export function checkStageComplete(state: GameStateData, data: GameData): boolean {
   const stage = data.stages[state.stage]
   const need = stage.requirements?.projects ?? 0
-  return state.papers.length >= need
+  const stagePapers = state.papers.filter((p) => p.stage === state.stage).length
+  return stagePapers >= need
 }
 
 /** 学期结算:进入下一学期 */
