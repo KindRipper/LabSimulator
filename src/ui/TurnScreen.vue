@@ -1,4 +1,4 @@
-<script setup lang="ts">
+﻿<script setup lang="ts">
 import { computed, ref } from 'vue'
 import { useGameStore } from '../stores/game'
 import { ACTION_DEFS } from '../engine/state'

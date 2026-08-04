@@ -1,4 +1,4 @@
-<script setup lang="ts">
+﻿<script setup lang="ts">
 import { useGameStore } from '../stores/game'
 import { STAT_LABELS } from '../engine/state'
 import type { StatKey } from '../engine/types'

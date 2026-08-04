@@ -1,5 +1,5 @@
-<script setup lang="ts">
-import { computed } from 'vue'
+﻿<script setup lang="ts">
+import { computed, ref, watch } from 'vue'
 import { useGameStore } from '../stores/game'
 import { getContent } from '../content'
 
@@ -13,20 +13,38 @@ const speaker = computed(() => {
   return char
 })
 
-/** 立绘占位色(后续替换为 AI 图) */
 const avatarHue = computed(() => {
   const id = store.currentLine?.speaker ?? ''
   let h = 0
   for (const ch of id) h = (h + ch.charCodeAt(0)) % 360
   return h
 })
+
+const avatarFailed = ref(false)
+const avatarUrl = computed(() => {
+  const id = store.currentLine?.speaker ?? ''
+  return `/assets/images/characters/${id}.png`
+})
+watch(
+  () => store.currentLine?.speaker,
+  () => (avatarFailed.value = false)
+)
 </script>
 
 <template>
   <div class="dialogue-box">
     <div v-if="speaker" class="speaker-row">
-      <div class="avatar" :style="{ background: `hsl(${avatarHue} 45% 40%)` }">
-        {{ speaker.name.slice(0, 1) }}
+      <div class="avatar">
+        <img
+          v-if="!avatarFailed"
+          :src="avatarUrl"
+          class="avatar-img"
+          alt=""
+          @error="avatarFailed = true"
+        />
+        <span v-else class="avatar-fallback" :style="{ background: `hsl(${avatarHue} 45% 40%)` }">
+          {{ speaker.name.slice(0, 1) }}
+        </span>
       </div>
       <div class="speaker-name">{{ speaker.name }}</div>
       <div v-if="speaker.role" class="speaker-role">{{ speaker.role }}</div>
@@ -68,6 +86,22 @@ const avatarHue = computed(() => {
   justify-content: center;
   font-size: 22px;
   color: #fff;
+  overflow: hidden;
+  flex-shrink: 0;
+}
+
+.avatar-img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+.avatar-fallback {
+  width: 100%;
+  height: 100%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
 }
 
 .speaker-name {

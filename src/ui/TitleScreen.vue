@@ -1,4 +1,4 @@
-<script setup lang="ts">
+﻿<script setup lang="ts">
 import { ref } from 'vue'
 import { useGameStore } from '../stores/game'
 import { GAME_META } from '../content/meta'
@@ -8,6 +8,7 @@ import SaveMenu from './SaveMenu.vue'
 const store = useGameStore()
 const showLoadMenu = ref(false)
 const hasSave = ref(hasAutosave())
+const bgFailed = ref(false)
 
 function onContinue() {
   if (!store.continueGame()) {
@@ -23,7 +24,15 @@ function onLoadMenuClose() {
 
 <template>
   <div class="title-screen">
-    <div class="bg bg-title"></div>
+    <div class="bg bg-title">
+      <img
+        v-if="!bgFailed"
+        :src="'/assets/images/backgrounds/title.png'"
+        class="bg-img"
+        alt=""
+        @error="bgFailed = true"
+      />
+    </div>
     <div class="title-content">
       <h1 class="game-title">{{ GAME_META.title }}</h1>
       <p class="game-subtitle">{{ GAME_META.subtitle }}</p>
@@ -45,6 +54,14 @@ function onLoadMenuClose() {
   width: 100%;
   height: 100%;
   overflow: hidden;
+}
+
+.bg-img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  position: absolute;
+  inset: 0;
 }
 
 .title-content {

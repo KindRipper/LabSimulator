@@ -1,9 +1,10 @@
-<script setup lang="ts">
-import { computed } from 'vue'
+﻿<script setup lang="ts">
+import { computed, ref } from 'vue'
 import { useGameStore } from '../stores/game'
 import { getContent } from '../content'
 
 const store = useGameStore()
+const bgFailed = ref(false)
 
 const info = computed(() => {
   if (!store.ended) return null
@@ -30,7 +31,15 @@ const isFinal = computed(() => {
 
 <template>
   <div class="ending-screen">
-    <div class="bg bg-night_campus"></div>
+    <div class="bg bg-night_campus">
+      <img
+        v-if="!bgFailed"
+        :src="'/assets/images/backgrounds/night_campus.png'"
+        class="bg-img"
+        alt=""
+        @error="bgFailed = true"
+      />
+    </div>
     <div class="ending-content">
       <p class="ending-badge">{{ isFinal ? '终局结局' : '阶段小结局' }}</p>
       <h1 class="ending-title">{{ info?.title ?? '——' }}</h1>
@@ -56,6 +65,14 @@ const isFinal = computed(() => {
   width: 100%;
   height: 100%;
   overflow: hidden;
+}
+
+.bg-img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  position: absolute;
+  inset: 0;
 }
 
 .ending-content {
