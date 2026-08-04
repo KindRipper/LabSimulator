@@ -1,0 +1,50 @@
+:root {
+  color-scheme: dark;
+  font-family: 'Noto Serif SC', 'Songti SC', 'SimSun', serif;
+}
+
+* {
+  box-sizing: border-box;
+}
+
+body {
+  margin: 0;
+  overflow: hidden;
+  user-select: none;
+  background: #0e1420;
+  color: #e8e6e1;
+}
+
+#app {
+  width: 100vw;
+  height: 100vh;
+}
+
+/* 占位背景:用渐变模拟,后续由 AI 生成图替换 */
+.bg {
+  position: absolute;
+  inset: 0;
+  background-size: cover;
+  background-position: center;
+  transition: background-image 0.6s ease;
+}
+
+.bg-campus_gate {
+  background-image: linear-gradient(160deg, #2b4a6f 0%, #1c2b45 55%, #101a2c 100%);
+}
+
+.bg-campus_path {
+  background-image: linear-gradient(160deg, #3f6f4f 0%, #24463a 60%, #13241f 100%);
+}
+
+.bg-lab_room {
+  background-image: linear-gradient(160deg, #4a5a72 0%, #2c3648 55%, #161c26 100%);
+}
+
+.bg-night_campus {
+  background-image: linear-gradient(160deg, #1a233a 0%, #0e1420 60%, #070a12 100%);
+}
+
+.bg-title {
+  background-image: linear-gradient(165deg, #0d1b33 0%, #1a2b4a 40%, #2c3e63 100%);
+}
