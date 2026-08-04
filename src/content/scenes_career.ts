@@ -61,7 +61,7 @@ export const careerScenes: Record<string, Scene> = {
     bg: 'night_campus',
     nodes: [
       { type: 'line', line: { text: '「通过。」主评委宣布结果时,你长舒了一口气。' } },
-      { type: 'line', line: { text: '学士帽抛向天空。你的学术之路,还将继续。' } },
+      { type: 'line', line: { text: '学士帽抛向天空。你的学术之路,还将继续。', cg: 'cg_graduation' } },
       { type: 'end', ending: 'mini_grad_pass' }
     ]
   },
@@ -406,7 +406,7 @@ export const careerScenes: Record<string, Scene> = {
     id: 'final_settle',
     bg: 'night_campus',
     nodes: [
-      { type: 'line', line: { text: '灯光亮起。你的实验室,今天迎来了二十年院庆。' } },
+      { type: 'line', line: { text: '灯光亮起。你的实验室,今天迎来了二十年院庆。', cg: 'cg_final' } },
       { type: 'line', line: { text: '台下坐着你的学生、你的同行、还有年轻时的你自己。' } },
       { type: 'line', line: { text: '这一生,你终于走到了象牙塔的最高处。而你究竟成为了怎样的人——' } },
       { type: 'branch', condition: 'flag:paperCount>=8 && flag:bestJournal==top', then: 'final_nobel', otherwise: 'final_check2' }
