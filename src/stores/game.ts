@@ -264,6 +264,18 @@ export const useGameStore = defineStore('game', () => {
     setTimeout(() => (banner.value = ''), 2500)
   }
 
+  /** UI 兜底:回合界面下行动点耗尽时自动结算(防止任何遗漏路径卡死) */
+  function ensureSettlement() {
+    if (stateData.value.phase !== 'turn') return
+    if (checkStageComplete(stateData.value, getContent())) {
+      enterSettle(false)
+      return
+    }
+    if (stateData.value.actionsLeft <= 0) {
+      settleSemester()
+    }
+  }
+
   return {
     stateData,
     currentSceneId,
@@ -285,6 +297,7 @@ export const useGameStore = defineStore('game', () => {
     doAction,
     manualSave,
     startProject,
-    advanceStage
+    advanceStage,
+    ensureSettlement
   }
 })

@@ -1,5 +1,5 @@
 ﻿<script setup lang="ts">
-import { computed, ref } from 'vue'
+import { computed, ref, watch } from 'vue'
 import { useGameStore } from '../stores/game'
 import { ACTION_DEFS } from '../engine/state'
 import ResearchPanel from './ResearchPanel.vue'
@@ -9,6 +9,13 @@ import type { ActionType } from '../engine/types'
 
 const store = useGameStore()
 const showSaveMenu = ref(false)
+
+// 兜底:行动点耗尽且未触发结算时自动结算,防止游戏卡死
+watch(
+  () => [store.stateData.actionsLeft, store.stateData.phase],
+  () => store.ensureSettlement(),
+  { flush: 'post' }
+)
 
 const dots = computed(() => {
   const total = store.stateData.actionPoints
