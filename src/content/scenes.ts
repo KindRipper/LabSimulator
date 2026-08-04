@@ -533,23 +533,6 @@ export const scenes: Record<string, Scene> = {
     ]
   },
 
-  ev_lab_ban_scene: {
-    id: 'ev_lab_ban_scene',
-    bg: 'lab_room',
-    nodes: [
-      { type: 'line', line: { text: '「啪。」实验室的门在你面前关上,师姐叉着腰站在门口。' } },
-      {
-        type: 'line',
-        line: {
-          speaker: 'senior',
-          text: '昨天你忘了关通风橱,差点把整组试剂毁了。导师发话:禁入实验室两周,好好反省。'
-        }
-      },
-      { type: 'line', line: { text: '你的课题进度,就此冻结。' } },
-      { type: 'end' }
-    ]
-  },
-
   ev_device_grabbed_scene: {
     id: 'ev_device_grabbed_scene',
     bg: 'lab_room',

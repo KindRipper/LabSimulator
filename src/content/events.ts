@@ -9,14 +9,6 @@ export const events: Record<string, RandomEventDef> = {
     sceneId: 'ev_course_clash_scene',
     actions: [{ op: 'loseAction', amount: 1 }]
   },
-  ev_lab_ban: {
-    id: 'ev_lab_ban',
-    weight: 2,
-    once: false,
-    trigger: { chance: 0.05, conditions: ['stat:research>=15'] },
-    sceneId: 'ev_lab_ban_scene',
-    actions: [{ op: 'freezeProject', turns: 2 }]
-  },
   ev_device_grabbed: {
     id: 'ev_device_grabbed',
     weight: 2,
