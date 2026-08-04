@@ -81,33 +81,40 @@ export const useGameStore = defineStore('game', () => {
     ended.value = null
   }
 
-  /** 场景推进到下一个交互点 */
+  /** 场景推进到下一个交互点(自动跨场景跳转,直到停在 line/choice/end) */
   function run() {
-    const scene = getContent().scenes[currentSceneId.value]
-    if (!scene) return
-    const result = advance(scene, stateData.value, nodeIndex.value)
-    currentSceneId.value = result.sceneId
-    nodeIndex.value = result.index
-    pendingNode.value = result.pending
-    if (result.logs.length) lastLogs.value = result.logs
+    for (let guard = 0; guard < 100; guard++) {
+      const scene = getContent().scenes[currentSceneId.value]
+      if (!scene) return
+      const result = advance(scene, stateData.value, nodeIndex.value)
+      currentSceneId.value = result.sceneId
+      nodeIndex.value = result.index
+      pendingNode.value = result.pending
+      if (result.logs.length) lastLogs.value = result.logs
 
-    if (pendingNode.value?.type === 'end') {
-      const endingId = pendingNode.value.ending
-      if (endingId) {
-        const data = getContent()
-        const mini = Boolean(data.miniEndings[endingId])
-        ended.value = { endingId, mini }
-        stateData.value.flags['lastEnding'] = endingId
-        // 记录小结局路线(供大结局结算参考)
-        if (mini) {
-          const miniEnd = data.miniEndings[endingId]
-          stateData.value.miniEndings[endingId] = miniEnd.nextStage ?? ''
+      // effects/branch 跨场景跳转后仍需继续推进
+      if (!pendingNode.value) continue
+
+      if (pendingNode.value.type === 'end') {
+        const endingId = pendingNode.value.ending
+        if (endingId) {
+          const data = getContent()
+          const mini = Boolean(data.miniEndings[endingId])
+          ended.value = { endingId, mini }
+          stateData.value.flags['lastEnding'] = endingId
+          // 记录小结局路线(供大结局结算参考)
+          if (mini) {
+            const miniEnd = data.miniEndings[endingId]
+            stateData.value.miniEndings[endingId] = miniEnd.nextStage ?? ''
+          }
+        } else {
+          // 场景自然结束 → 回到回合(并应用挂起的事件动作)
+          backToTurn()
         }
-      } else {
-        // 场景自然结束 → 回到回合(并应用挂起的事件动作)
-        backToTurn()
       }
+      return
     }
+    console.warn('[run] 场景推进过深,疑似循环', currentSceneId.value)
   }
 
   /** 阶段衔接:结算小结局后进入下一阶段 */
