@@ -1,4 +1,4 @@
-import type {
+﻿import type {
   ActionType,
   ConditionExpr,
   EffectMap,
@@ -23,8 +23,8 @@ export const STAT_LABELS: Record<StatKey, string> = {
   reputation: '声望'
 }
 
-/** 每学期行动点数 */
-export const DEFAULT_ACTION_POINTS = 6
+/** 每季度行动点数 */
+export const DEFAULT_ACTION_POINTS = 4
 
 /** 行动定义 */
 export const ACTION_DEFS: {
@@ -48,7 +48,7 @@ export function createInitialState(): GameStateData {
     flags: {},
     miniEndings: {},
     phase: 'scene',
-    semester: 1,
+    quarter: 1,
     actionsLeft: DEFAULT_ACTION_POINTS,
     actionPoints: DEFAULT_ACTION_POINTS,
     projects: [],

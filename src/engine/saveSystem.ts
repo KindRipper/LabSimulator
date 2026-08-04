@@ -1,4 +1,4 @@
-import type { GameStateData, SaveData } from './types'
+﻿import type { GameStateData, SaveData } from './types'
 
 const SAVE_PREFIX = 'ivory_save_'
 const AUTOSAVE_KEY = `${SAVE_PREFIX}auto`
@@ -8,7 +8,7 @@ export interface SaveSlotInfo {
   slotName: string
   savedAt: number
   stageName: string
-  semester: number
+  quarter: number
 }
 
 export function saveGame(slotName: string, state: GameStateData): void {
@@ -49,7 +49,7 @@ export function listSaves(): SaveSlotInfo[] {
         slotName: data.slotName,
         savedAt: data.savedAt,
         stageName: data.state.stage,
-        semester: data.state.semester
+        quarter: data.state.quarter
       })
     } catch {
       /* 跳过损坏存档 */

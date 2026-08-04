@@ -82,7 +82,7 @@ function onSaveNew() {
         <div v-for="s in saves" :key="s.slotName" class="sm-item">
           <div class="sm-info">
             <div class="sm-slot">{{ s.slotName }}</div>
-            <div class="sm-meta">{{ stageName(s.stageName) }} · 第 {{ s.semester }} 学期 · {{ fmtTime(s.savedAt) }}</div>
+            <div class="sm-meta">{{ stageName(s.stageName) }} · 第 {{ s.quarter }} 季度 · {{ fmtTime(s.savedAt) }}</div>
           </div>
           <div class="sm-actions">
             <button class="sm-btn" @click="onLoad(s.slotName)">读取</button>

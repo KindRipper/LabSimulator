@@ -1,4 +1,4 @@
-import type {
+﻿import type {
   ActionType,
   EventAction,
   GameData,
@@ -19,7 +19,7 @@ export interface TurnResult {
   /** 触发的事件场景 id(需要切入场景播放),无则继续回合 */
   eventSceneId?: string
   /** 学期结算事件(学期推进),由调用方处理存档与新状态 */
-  semesterEnded: boolean
+  quarterEnded: boolean
   /** 阶段完成(满足晋升条件),进入结算 */
   stageComplete: boolean
 }
@@ -31,7 +31,7 @@ export function useAction(
   type: ActionType
 ): TurnResult {
   const logs: string[] = []
-  const result: TurnResult = { logs, semesterEnded: false, stageComplete: false }
+  const result: TurnResult = { logs, quarterEnded: false, stageComplete: false }
 
   if (state.actionsLeft <= 0) {
     logs.push('本学期的行动点已用完')
@@ -100,7 +100,7 @@ export function useAction(
 
   // 学期结算
   if (state.actionsLeft <= 0) {
-    result.semesterEnded = true
+    result.quarterEnded = true
   }
 
   // 阶段完成检查
@@ -204,8 +204,8 @@ export function checkStageComplete(state: GameStateData, data: GameData): boolea
 }
 
 /** 学期结算:进入下一学期 */
-export function nextSemester(state: GameStateData): void {
-  state.semester += 1
+export function nextQuarter(state: GameStateData): void {
+  state.quarter += 1
   state.actionsLeft = state.actionPoints
 }
 

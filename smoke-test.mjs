@@ -1,7 +1,7 @@
-import { loadContent } from './src/content/index.ts'
+﻿import { loadContent } from './src/content/index.ts'
 import { createInitialState } from './src/engine/state.ts'
 import { addProject, getActiveProjectState } from './src/engine/researchEngine.ts'
-import { checkStageComplete, nextSemester, useAction } from './src/engine/turnEngine.ts'
+import { checkStageComplete, nextquarter, useAction } from './src/engine/turnEngine.ts'
 
 async function main() {
   const data = await loadContent()
@@ -13,7 +13,7 @@ async function main() {
   state.phase = 'turn'
 
   let experimentCount = 0
-  let semester = 0
+  let quarter = 0
   let complete = false
 
   for (let turn = 0; turn < 40; turn++) {
@@ -22,9 +22,9 @@ async function main() {
       break
     }
     if (state.actionsLeft <= 0) {
-      semester++
-      nextSemester(state)
-      console.log(`--- 学期结算 → 第${state.semester}学期,行动点恢复`)
+      quarter++
+      nextquarter(state)
+      console.log(`--- 学期结算 → 第${state.quarter}学期,行动点恢复`)
       continue
     }
     const result = useAction(state, data, 'experiment')
@@ -40,7 +40,7 @@ async function main() {
   const ps = getActiveProjectState(state)
   console.log('=== 冒烟结果 ===')
   console.log('总回合数:', experimentCount)
-  console.log('学期数:', semester + state.semester)
+  console.log('学期数:', quarter + state.quarter)
   console.log('课题状态:', ps ? `段${ps.stageIndex} 进度${Math.floor(ps.progress)} 冻结${ps.frozen} 署名${ps.authorRank}` : '无')
   console.log('论文数:', state.papers.length)
   console.log('声望:', state.stats.reputation)

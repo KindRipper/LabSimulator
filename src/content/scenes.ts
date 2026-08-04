@@ -1,12 +1,93 @@
-import type { Scene } from '../engine/types'
+﻿import type { Scene } from '../engine/types'
 
 export const scenes: Record<string, Scene> = {
+  // ---------- 季度组会(每季度必播) ----------
+
+  meeting: {
+    id: 'meeting',
+    bg: 'lab_room',
+    nodes: [
+      { type: 'line', line: { text: '季度组会。会议室里,组员们围坐成一圈,投影仪亮着。' } },
+      {
+        type: 'line',
+        line: {
+          speaker: 'mentor',
+          text: '这个季度的进展,一个一个来。从你开始。'
+        }
+      },
+      {
+        type: 'choice',
+        choices: [
+          {
+            text: '自信地汇报你的数据,连没做完的都吹了一半',
+            effects: { stats: { research: 1, network: 1 } },
+            goto: 'meeting_good'
+          },
+          {
+            text: '中规中矩地把现状讲清楚',
+            effects: { stats: { research: 1 } },
+            goto: 'meeting_mid'
+          },
+          {
+            text: '这个季度没怎么推进,支支吾吾糊弄过去',
+            effects: { stats: { mental: -2, network: -1 } },
+            goto: 'meeting_bad'
+          }
+        ]
+      }
+    ]
+  },
+
+  meeting_good: {
+    id: 'meeting_good',
+    bg: 'lab_room',
+    nodes: [
+      {
+        type: 'line',
+        line: {
+          speaker: 'mentor',
+          text: '不错,数据像样。下次组会,我要看到下一版。'
+        }
+      },
+      { type: 'end' }
+    ]
+  },
+
+  meeting_mid: {
+    id: 'meeting_mid',
+    bg: 'lab_room',
+    nodes: [
+      {
+        type: 'line',
+        line: {
+          speaker: 'mentor',
+          text: '嗯,中规中矩。记住,组会不是汇报会,是解决问题的地方。'
+        }
+      },
+      { type: 'end' }
+    ]
+  },
+
+  meeting_bad: {
+    id: 'meeting_bad',
+    bg: 'lab_room',
+    nodes: [
+      {
+        type: 'line',
+        line: {
+          speaker: 'mentor',
+          text: '……下个季度,我不想再听到「还在准备」这四个字。'
+        }
+      },
+      { type: 'end' }
+    ]
+  },
   title: {
     id: 'title',
     bg: 'campus_gate',
     nodes: [
       { type: 'line', line: { text: '九月的风带着桂花的香气,吹过校门口的横幅。' } },
-      { type: 'line', line: { text: '你拖着行李箱,站在大学的门前。这是你作为本科生的第一个学期。' } },
+      { type: 'line', line: { text: '你拖着行李箱,站在大学的门前。这是你作为本科生的第一个季度。' } },
       { type: 'line', line: { text: '前方是四年的未知——而你,还什么都不知道。' } },
       { type: 'line', line: { text: '「象牙塔:生存手记」' } },
       { type: 'effects', effects: {}, next: 'ch1_intro' }
@@ -136,7 +217,7 @@ export const scenes: Record<string, Scene> = {
     id: 'ch1_turn_start',
     bg: 'lab_room',
     nodes: [
-      { type: 'line', line: { text: '你的科研之路,从一个课题开始。接下来,规划好你的每一个学期吧。' } },
+      { type: 'line', line: { text: '你的科研之路,从一个课题开始。接下来,规划好你的每一个季度吧。' } },
       { type: 'end' }
     ]
   },
@@ -209,13 +290,13 @@ export const scenes: Record<string, Scene> = {
     ]
   },
 
-  // ---------- 学期剧情 ----------
+  // ---------- 季度剧情 ----------
 
-  undergrad_sem_2: {
-    id: 'undergrad_sem_2',
+  undergrad_q_2: {
+    id: 'undergrad_q_2',
     bg: 'lab_room',
     nodes: [
-      { type: 'line', line: { text: '新的学期开始。组会的惯例是:每个人汇报上周进展。' } },
+      { type: 'line', line: { text: '新的季度开始。组会的惯例是:每个人汇报上周进展。' } },
       {
         type: 'line',
         line: {
@@ -254,16 +335,16 @@ export const scenes: Record<string, Scene> = {
         type: 'line',
         line: {
           speaker: 'senior',
-          text: '组会嘛,谁没被怼过几次。习惯就好。加油,这学期争取把实验做完。'
+          text: '组会嘛,谁没被怼过几次。习惯就好。加油,这季度争取把实验做完。'
         }
       },
-      { type: 'line', line: { text: '第 2 学期,开始了。' } },
+      { type: 'line', line: { text: '第 2 季度,开始了。' } },
       { type: 'end' }
     ]
   },
 
-  undergrad_sem_3: {
-    id: 'undergrad_sem_3',
+  undergrad_q_3: {
+    id: 'undergrad_q_3',
     bg: 'campus_path',
     nodes: [
       { type: 'line', line: { text: '期中。学院下发「大学生创新项目」申报通知,导师转发了链接给你。' } },
@@ -315,33 +396,33 @@ export const scenes: Record<string, Scene> = {
     id: 'sem3_done',
     bg: 'campus_path',
     nodes: [
-      { type: 'line', line: { text: '第 3 学期,开始了。' } },
+      { type: 'line', line: { text: '第 3 季度,开始了。' } },
       { type: 'end' }
     ]
   },
 
-  undergrad_sem_4: {
-    id: 'undergrad_sem_4',
+  undergrad_q_4: {
+    id: 'undergrad_q_4',
     bg: 'campus_path',
     nodes: [
-      { type: 'line', line: { text: '第二年,过半了。你终于不再是实验室里最嫩的新人。' } },
+      { type: 'line', line: { text: '第一学年,快结束了。你终于不再是实验室里最嫩的新人。' } },
       {
         type: 'line',
         line: {
           speaker: 'senior',
-          text: '喂,新生都开始叫我「师姐」了,你差不多也该独当一面了。把手头的课题盯紧点。'
+          text: '这季度表现不错,保持下去。等新学期,新来的师弟师妹就要靠你带了。'
         }
       },
-      { type: 'line', line: { text: '第 4 学期,开始了。' } },
+      { type: 'line', line: { text: '第 4 季度,开始了。' } },
       { type: 'end' }
     ]
   },
 
-  undergrad_sem_5: {
-    id: 'undergrad_sem_5',
+  undergrad_q_5: {
+    id: 'undergrad_q_5',
     bg: 'campus_path',
     nodes: [
-      { type: 'line', line: { text: '第三年。身边的同学开始讨论考研、考公、找工作。' } },
+      { type: 'line', line: { text: '第二年。身边的同学开始讨论考研、考公、找工作。' } },
       {
         type: 'line',
         line: {
@@ -349,30 +430,58 @@ export const scenes: Record<string, Scene> = {
           text: '别人选什么路,是他们的事。你把手上的数据做完,路自然就有了。'
         }
       },
-      { type: 'line', line: { text: '第 5 学期,开始了。' } },
+      { type: 'line', line: { text: '第 5 季度,开始了。' } },
       { type: 'end' }
     ]
   },
 
-  undergrad_sem_6: {
-    id: 'undergrad_sem_6',
+  undergrad_q_6: {
+    id: 'undergrad_q_6',
     bg: 'campus_path',
     nodes: [
-      { type: 'line', line: { text: '第三年,过半了。实验台上你的样品瓶,已经攒了满满一抽屉。' } },
+      { type: 'line', line: { text: '第二年,过半了。实验台上你的样品瓶,已经攒了满满一抽屉。' } },
       {
         type: 'line',
         line: {
           speaker: 'mentor',
-          text: '你这学期的数据不错。再攒一点,就能凑一篇像样的论文了。'
+          text: '你这季度的数据不错。再攒一点,就能凑一篇像样的论文了。'
         }
       },
-      { type: 'line', line: { text: '第 6 学期,开始了。' } },
+      { type: 'line', line: { text: '第 6 季度,开始了。' } },
       { type: 'end' }
     ]
   },
 
-  undergrad_sem_7: {
-    id: 'undergrad_sem_7',
+  undergrad_q_7: {
+    id: 'undergrad_q_7',
+    bg: 'campus_path',
+    nodes: [
+      { type: 'line', line: { text: '大三。保研、考研的话题开始在宿舍夜谈里变热。' } },
+      {
+        type: 'line',
+        line: {
+          speaker: 'senior',
+          text: '慌什么,你手里有数据,心里就不慌。按你自己的节奏来。'
+        }
+      },
+      { type: 'line', line: { text: '第 7 季度,开始了。' } },
+      { type: 'end' }
+    ]
+  },
+
+  undergrad_q_8: {
+    id: 'undergrad_q_8',
+    bg: 'campus_path',
+    nodes: [
+      { type: 'line', line: { text: '大三,过半。实验室门口有人在拍毕业照——那是上一届的学长。' } },
+      { type: 'line', line: { text: '你还有整整一年。说长不长,说短不短。' } },
+      { type: 'line', line: { text: '第 8 季度,开始了。' } },
+      { type: 'end' }
+    ]
+  },
+
+  undergrad_q_13: {
+    id: 'undergrad_q_13',
     bg: 'campus_path',
     nodes: [
       { type: 'line', line: { text: '大四了。秋招的宣讲会挤满了人,保研名单也在辅导员桌上躺着。' } },
@@ -383,16 +492,16 @@ export const scenes: Record<string, Scene> = {
           text: '你这几年的成果,够格了。剩下的,就看你自己怎么选。'
         }
       },
-      { type: 'line', line: { text: '第 7 学期,开始了。' } },
+      { type: 'line', line: { text: '第 13 季度,开始了。' } },
       { type: 'end' }
     ]
   },
 
-  undergrad_sem_8: {
-    id: 'undergrad_sem_8',
+  undergrad_q_16: {
+    id: 'undergrad_q_16',
     bg: 'night_campus',
     nodes: [
-      { type: 'line', line: { text: '最后一个学期。宿舍楼下的毕业横幅,已经挂起来了。' } },
+      { type: 'line', line: { text: '最后一个季度。宿舍楼下的毕业横幅,已经挂起来了。' } },
       {
         type: 'line',
         line: {
@@ -400,7 +509,7 @@ export const scenes: Record<string, Scene> = {
           text: '喂,毕业季了。你打算怎么办?读研,还是工作?——先别急着回答,把手头的课题收尾。'
         }
       },
-      { type: 'line', line: { text: '最后的冲刺。第 8 学期,开始了。' } },
+      { type: 'line', line: { text: '最后的冲刺。第 16 季度,开始了。' } },
       { type: 'end' }
     ]
   },
@@ -411,7 +520,7 @@ export const scenes: Record<string, Scene> = {
     id: 'ev_course_clash_scene',
     bg: 'campus_path',
     nodes: [
-      { type: 'line', line: { text: '这学期的专业课恰好和实验室开放时间撞了个满怀。' } },
+      { type: 'line', line: { text: '这季度的专业课恰好和实验室开放时间撞了个满怀。' } },
       {
         type: 'line',
         line: {
@@ -419,7 +528,7 @@ export const scenes: Record<string, Scene> = {
           text: '课程重要,实验也重要。你自己权衡——但要记住,缺勤超过三次,这门课就挂了。'
         }
       },
-      { type: 'line', line: { text: '你不得不抽出时间补课,本学期的可用时间变少了。' } },
+      { type: 'line', line: { text: '你不得不抽出时间补课,本季度的可用时间变少了。' } },
       { type: 'end' }
     ]
   },

@@ -1,4 +1,4 @@
-export type StatKey = 'research' | 'network' | 'mental' | 'money' | 'reputation'
+﻿export type StatKey = 'research' | 'network' | 'mental' | 'money' | 'reputation'
 
 export type StageId =
   | 'undergrad'
@@ -70,8 +70,8 @@ export interface StageDef {
   introScene: string
   /** 阶段结算场景(评估小结局) */
   settleScene: string
-  /** 本阶段学期数上限(学年×2),默认 6 */
-  semesters?: number
+  /** 本阶段季度数上限(年×4),默认 8 */
+  quarters?: number
   /** 成果与数值门槛,后续 M1 使用 */
   requirements?: { stats?: Partial<StatValue>; projects?: number }
 }
@@ -217,7 +217,7 @@ export interface GameStateData {
   /** 当前模式 */
   phase: GamePhase
   /** 阶段内学期序号(从 1 起) */
-  semester: number
+  quarter: number
   /** 本学期剩余行动点 */
   actionsLeft: number
   /** 每学期行动点上限 */

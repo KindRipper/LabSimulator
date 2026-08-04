@@ -1,10 +1,10 @@
-import { defineStore } from 'pinia'
+﻿import { defineStore } from 'pinia'
 import { ref, computed } from 'vue'
 import type { ActionType, Choice, DialogueLine, GameStateData, SceneNode } from '../engine/types'
-import { createInitialState } from '../engine/state'
+import { createInitialState, DEFAULT_ACTION_POINTS } from '../engine/state'
 import { advance, choose } from '../engine/sceneRunner'
 import { getContent } from '../content'
-import { applyEventActions, checkStageComplete, nextSemester, pendingEventActions, useAction } from '../engine/turnEngine'
+import { applyEventActions, checkStageComplete, nextQuarter, pendingEventActions, useAction } from '../engine/turnEngine'
 import { addProject } from '../engine/researchEngine'
 import { loadGame, saveGame } from '../engine/saveSystem'
 
@@ -16,9 +16,9 @@ export interface EndedInfo {
 export const useGameStore = defineStore('game', () => {
   const stateData = ref<GameStateData>(createInitialState())
 
-  /** 学期数上限从阶段配置读取,默认 6 */
-  function stageMaxSemesters(): number {
-    return getContent().stages[stateData.value.stage]?.semesters ?? 6
+  /** 季度数上限从阶段配置读取,默认 8 */
+  function stageMaxQuarters(): number {
+    return getContent().stages[stateData.value.stage]?.quarters ?? 8
   }
   const currentSceneId = ref('title')
   const nodeIndex = ref(0)
@@ -28,6 +28,8 @@ export const useGameStore = defineStore('game', () => {
   const showTitle = ref(true)
   /** 显示结算横幅(发表论文等提示) */
   const banner = ref('')
+  /** 组会结束后待播放的本季度剧情场景 */
+  const pendingQuarterStory = ref<string | null>(null)
 
   const currentLine = computed<DialogueLine | null>(() =>
     pendingNode.value?.type === 'line' ? pendingNode.value.line : null
@@ -58,6 +60,12 @@ export const useGameStore = defineStore('game', () => {
   function loadFromSlot(slotName: string): boolean {
     const s = loadGame(slotName)
     if (!s) return false
+    // 旧版存档迁移(季度制前为 semester 字段)
+    const raw = s as GameStateData & { semester?: number }
+    if (raw.quarter === undefined) {
+      raw.quarter = raw.semester ?? 1
+      raw.actionsLeft = raw.actionPoints ?? DEFAULT_ACTION_POINTS
+    }
     stateData.value = s
     currentSceneId.value = s.sceneId
     nodeIndex.value = 0
@@ -125,7 +133,7 @@ export const useGameStore = defineStore('game', () => {
     if (!def) return
     const s = stateData.value
     s.stage = def.id
-    s.semester = 1
+    s.quarter = 1
     s.actionsLeft = s.actionPoints
     // 跨阶段课题作废(毕业/晋升后不再继续旧课题),成果与数值保留
     s.projects = []
@@ -156,13 +164,24 @@ export const useGameStore = defineStore('game', () => {
       pendingEventActions.value = null
       lastLogs.value = applyEventActions(stateData.value, pending.data, pending.actions)
     }
-    // 事件场景播放结束后:若阶段已达标 → 阶段结算;否则若行动点耗尽 → 学期结算
+    // 组会/事件场景播放结束后:若阶段已达标 → 阶段结算;否则若行动点耗尽 → 季度结算
     if (checkStageComplete(stateData.value, getContent())) {
       enterSettle(false)
       return
     }
     if (stateData.value.actionsLeft <= 0) {
-      settleSemester()
+      settleQuarter()
+      return
+    }
+    // 组会结束后播放本季度专属剧情
+    if (pendingQuarterStory.value) {
+      const sid = pendingQuarterStory.value
+      pendingQuarterStory.value = null
+      stateData.value.phase = 'scene'
+      currentSceneId.value = sid
+      nodeIndex.value = 0
+      pendingNode.value = null
+      run()
     }
   }
 
@@ -207,31 +226,34 @@ export const useGameStore = defineStore('game', () => {
       return
     }
 
-    if (result.semesterEnded) {
-      settleSemester()
+    if (result.quarterEnded) {
+      settleQuarter()
     }
   }
 
-  /** 学期结算:推进到下一学期(或阶段结算) */
-  function settleSemester() {
-    if (stateData.value.semester >= stageMaxSemesters()) {
+  /** 季度结算:组会 → 季度推进 → 季度剧情 */
+  function settleQuarter() {
+    if (stateData.value.quarter >= stageMaxQuarters()) {
       enterSettle(true)
       return
     }
-    nextSemester(stateData.value)
+    nextQuarter(stateData.value)
     // 自动存档
     saveGame('auto', stateData.value)
-    // 学期开场剧情(约定场景 id:{stage}_sem_{semester},内容未提供则直接进入回合)
-    const introScene = `${stateData.value.stage}_sem_${stateData.value.semester}`
-    if (getContent().scenes[introScene]) {
+    // 季度专属剧情(约定场景 id:{stage}_q_{quarter}),在组会之后播放
+    const introScene = `${stateData.value.stage}_q_${stateData.value.quarter}`
+    pendingQuarterStory.value = getContent().scenes[introScene] ? introScene : null
+    // 每季度一次组会(必播)
+    const meeting = getContent().scenes['meeting']
+    if (meeting) {
       stateData.value.phase = 'scene'
-      currentSceneId.value = introScene
+      currentSceneId.value = 'meeting'
       nodeIndex.value = 0
       pendingNode.value = null
       run()
       return
     }
-    banner.value = `第 ${stateData.value.semester} 学期开始了`
+    banner.value = `第 ${stateData.value.quarter} 季度开始了`
     setTimeout(() => (banner.value = ''), 3000)
   }
 
@@ -275,7 +297,7 @@ export const useGameStore = defineStore('game', () => {
       return
     }
     if (stateData.value.actionsLeft <= 0) {
-      settleSemester()
+      settleQuarter()
     }
   }
 

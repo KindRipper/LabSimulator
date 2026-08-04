@@ -34,7 +34,7 @@ function act(type: ActionType) {
 
     <div class="turn-header">
       <span class="th-stage">{{ store.stageName }}</span>
-      <span class="th-semester">第 {{ store.stateData.semester }} 学期</span>
+      <span class="th-quarter">第 {{ store.stateData.quarter }} 季度</span>
       <span class="th-actions">
         行动点
         <span v-for="(on, i) in dots" :key="i" class="dot" :class="{ off: !on }"></span>
@@ -97,7 +97,7 @@ function act(type: ActionType) {
 }
 
 .th-stage { font-size: 17px; font-weight: bold; color: #ffd98a; letter-spacing: 0.15em; }
-.th-semester { font-size: 14px; color: #b8c4d8; }
+.th-quarter { font-size: 14px; color: #b8c4d8; }
 
 .th-actions { display: flex; align-items: center; gap: 6px; margin-left: auto; font-size: 14px; color: #b8c4d8; }
 

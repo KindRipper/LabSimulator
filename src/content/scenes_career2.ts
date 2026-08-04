@@ -1,10 +1,10 @@
-import type { Scene } from '../engine/types'
+﻿import type { Scene } from '../engine/types'
 
 /**
  * 教师阶段内容(postdoc → professor)。
  * 阶段场景命名约定:
  *   {stage}_intro      阶段开场剧情
- *   {stage}_sem_{n}    第 n 学期开场剧情(可选)
+ *   {stage}_q_{n}    第 n 季度开场剧情(可选)
  *   {stage}_settle     阶段结算(分支:stageFailed / 高条件 / 普通)
  *   ev_*               随机事件场景
  */
@@ -28,8 +28,8 @@ export const careerScenes2: Record<string, Scene> = {
     ]
   },
 
-  postdoc_sem_2: {
-    id: 'postdoc_sem_2',
+  postdoc_q_2: {
+    id: 'postdoc_q_2',
     bg: 'night_campus',
     nodes: [
       { type: 'line', line: { text: '博后第二年,出站倒计时。学院里流传着今年讲师名额只有两个的小道消息。' } },
@@ -195,8 +195,8 @@ export const careerScenes2: Record<string, Scene> = {
     ]
   },
 
-  lecturer_sem_2: {
-    id: 'lecturer_sem_2',
+  lecturer_q_2: {
+    id: 'lecturer_q_2',
     bg: 'campus_path',
     nodes: [
       { type: 'line', line: { text: '教学评估结果出来了。你的《普通化学》评分 89.2,排在院系中游。' } },
@@ -356,8 +356,8 @@ export const careerScenes2: Record<string, Scene> = {
     ]
   },
 
-  associate_sem_2: {
-    id: 'associate_sem_2',
+  associate_q_2: {
+    id: 'associate_q_2',
     bg: 'campus_gate',
     nodes: [
       { type: 'line', line: { text: '国家自然科学基金申报季。你把本子改了第八遍,参考文献核对到第 97 条。' } },

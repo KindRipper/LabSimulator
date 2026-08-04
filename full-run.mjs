@@ -1,7 +1,7 @@
-import { loadContent } from './src/content/index.ts'
+﻿import { loadContent } from './src/content/index.ts'
 import { createInitialState } from './src/engine/state.ts'
 import { addProject } from './src/engine/researchEngine.ts'
-import { checkStageComplete, nextSemester, useAction } from './src/engine/turnEngine.ts'
+import { checkStageComplete, nextQuarter, useAction } from './src/engine/turnEngine.ts'
 import { advance, choose } from './src/engine/sceneRunner.ts'
 
 /** 场景自动播放:自动点击对话、选第一个选项,直到 end 节点 */
@@ -41,9 +41,9 @@ async function main() {
     const stage = data.stages[currentStage]
     if (!stage) break
 
-    // 阶段回合:做实验直到达标或学期耗尽
+    // 阶段回合:做实验直到达标或季度耗尽
     const pool = Object.values(data.projects).filter((p) => p.stage === currentStage)
-    let semesters = 0
+    let quarters = 0
     while (!checkStageComplete(state, data)) {
       // 无进行中课题时,接一个未发表过的课题(真实流程由玩家选择)
       if (!state.projects.some((p) => !p.done)) {
@@ -53,9 +53,9 @@ async function main() {
         addProject(state, next)
       }
       if (state.actionsLeft <= 0) {
-        semesters++
-        if (semesters >= 6) break
-        nextSemester(state)
+        quarters++
+        if (quarters >= (stage.quarters ?? 8)) break
+        nextQuarter(state)
         continue
       }
       const r = useAction(state, data, state.stats.money < 20 ? 'work' : 'experiment')
@@ -65,7 +65,7 @@ async function main() {
     }
 
     const done = checkStageComplete(state, data)
-    console.log(`阶段 ${currentStage}: 论文 ${state.papers.length} 需求 ${stage.requirements?.projects ?? 0} 达标=${done} (${semesters} 学期)`)
+    console.log(`阶段 ${currentStage}: 论文 ${state.papers.length} 需求 ${stage.requirements?.projects ?? 0} 达标=${done} (${quarters} 季度)`)
     state.flags['stageFailed'] = !done
     const settleId = stage.settleScene
     if (!settleId) { console.log('无结算场景,阶段', currentStage); break }
@@ -79,9 +79,9 @@ async function main() {
         console.log('=== 旅程终止(终局小结局) ===')
         break
       }
-      // 模拟 advanceStage:重置课题与学期
+      // 模拟 advanceStage:重置课题与季度
       state.projects = []
-      state.semester = 1
+      state.quarter = 1
       state.actionsLeft = state.actionPoints
       currentStage = mini.nextStage
       state.stage = currentStage

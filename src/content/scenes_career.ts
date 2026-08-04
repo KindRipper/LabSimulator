@@ -1,10 +1,10 @@
-import type { Scene } from '../engine/types'
+﻿import type { Scene } from '../engine/types'
 
 /**
  * 后续阶段内容(graduate → professor)+ 终局结算。
  * 阶段场景命名约定:
  *   {stage}_intro      阶段开场剧情
- *   {stage}_sem_{n}    第 n 学期开场剧情(可选)
+ *   {stage}_q_{n}    第 n 季度开场剧情(可选)
  *   {stage}_settle     阶段结算(分支:stageFailed / 高条件 / 普通)
  *   ev_*               随机事件场景
  *   结算小结局场景      settle_*
@@ -104,8 +104,8 @@ export const careerScenes: Record<string, Scene> = {
     ]
   },
 
-  master_sem_2: {
-    id: 'master_sem_2',
+  master_q_2: {
+    id: 'master_q_2',
     bg: 'lab_room',
     nodes: [
       { type: 'line', line: { text: '开题报告。你站在组会讲台上,第一次以「硕士生」的身份汇报。' } },
@@ -116,7 +116,7 @@ export const careerScenes: Record<string, Scene> = {
           text: '选题方向还行。不过,数据呢?不能光画饼,得给我看到东西。'
         }
       },
-      { type: 'line', line: { text: '第 2 学期,研究正式开始。' } },
+      { type: 'line', line: { text: '第 2 季度,研究正式开始。' } },
       { type: 'end' }
     ]
   },
@@ -209,8 +209,8 @@ export const careerScenes: Record<string, Scene> = {
     ]
   },
 
-  phd_sem_3: {
-    id: 'phd_sem_3',
+  phd_q_3: {
+    id: 'phd_q_3',
     bg: 'lab_room',
     nodes: [
       { type: 'line', line: { text: '博士中期考核。你交出了两篇论文初稿,外加一个大饼。' } },
@@ -221,7 +221,7 @@ export const careerScenes: Record<string, Scene> = {
           text: '中期报告我看过了。方向没问题,速度再快点——博四之前,把第一篇投出去。'
         }
       },
-      { type: 'line', line: { text: '第 3 学期,你的头发掉了第一把。' } },
+      { type: 'line', line: { text: '第 3 季度,你的头发掉了第一把。' } },
       { type: 'end' }
     ]
   },
