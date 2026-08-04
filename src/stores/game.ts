@@ -268,6 +268,8 @@ export const useGameStore = defineStore('game', () => {
       ended.value = { endingId: 'END', mini: false }
       return
     }
+    // 必须切换 phase,否则回合界面会覆盖结算场景
+    stateData.value.phase = 'scene'
     currentSceneId.value = settleScene
     nodeIndex.value = 0
     pendingNode.value = null
