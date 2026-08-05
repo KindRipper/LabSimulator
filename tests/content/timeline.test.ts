@@ -6,6 +6,7 @@ import { scenes } from '../../src/content/scenes'
 import { careerScenes } from '../../src/content/scenes_career'
 import { careerScenes2 } from '../../src/content/scenes_career2'
 import { stages } from '../../src/content/stages'
+import { advance } from '../../src/engine/sceneRunner'
 import { createInitialState } from '../../src/engine/state'
 import { getStageStatus } from '../../src/engine/stageEngine'
 import type { GameStateData, PaperRecord, Scene } from '../../src/engine/types'
@@ -49,6 +50,36 @@ function phdState(quarter: number, paperCount: number): GameStateData {
   }
 }
 
+function playScenePath(entrySceneId: string, state: GameStateData): string {
+  const lines: string[] = []
+  let sceneId = entrySceneId
+  let index = 0
+
+  for (let step = 0; step < 100; step += 1) {
+    const scene = allScenes[sceneId]
+    if (!scene) throw new Error(`Missing scene on path: ${sceneId}`)
+
+    const result = advance(scene, state, index)
+    if (!result.pending) {
+      if (result.sceneId === sceneId && result.index >= scene.nodes.length) return lines.join('\n')
+      sceneId = result.sceneId
+      index = result.index
+      continue
+    }
+
+    if (result.pending.type === 'line') {
+      lines.push(result.pending.line.text)
+      index = result.index + 1
+      continue
+    }
+
+    if (result.pending.type === 'end') return lines.join('\n')
+    throw new Error(`Unexpected ${result.pending.type} on settlement path in ${sceneId}`)
+  }
+
+  throw new Error(`Settlement path did not terminate from ${entrySceneId}`)
+}
+
 describe('canonical academic timeline', () => {
   it('documents the exact canonical meaning, duration, and focus for all eight stages', () => {
     const canonicalRows = canonicalTimeline
@@ -88,20 +119,26 @@ describe('canonical academic timeline', () => {
     expect(getStageStatus(phdState(19, 2), stages.phd)).toBe('in_progress')
 
     for (let quarter = 20; quarter <= 27; quarter += 1) {
-      expect(getStageStatus(phdState(quarter, 2), stages.phd), `quarter ${quarter}`).toBe('eligible')
+      const state = phdState(quarter, 2)
+      expect(getStageStatus(state, stages.phd), `quarter ${quarter}`).toBe('eligible')
+
+      const normalSettlement = playScenePath('phd_settle', state)
+      expect(normalSettlement, `quarter ${quarter}`).toContain('最低五年期限已过')
+      expect(normalSettlement, `quarter ${quarter}`).toContain('达到毕业条件的这个季度')
+      expect(normalSettlement, `quarter ${quarter}`).toContain('这些年的青春')
+      expect(normalSettlement, `quarter ${quarter}`).not.toMatch(/第二十八季度|第七年|退学/)
     }
 
     expect(getStageStatus(phdState(27, 0), stages.phd)).toBe('in_progress')
-    expect(getStageStatus(phdState(28, 0), stages.phd)).toBe('failed')
-    const normalSettlement = dialogueText(['phd_settle', 'phd_settle_pass'])
-    const forcedSettlement = dialogueText(['phd_settle_drop'])
+    const forcedState = phdState(28, 0)
+    forcedState.flags.stageFailed = true
+    expect(getStageStatus(forcedState, stages.phd)).toBe('failed')
 
-    expect(normalSettlement).toContain('最低五年期限已过')
-    expect(normalSettlement).toContain('达到毕业条件的这个季度')
-    expect(normalSettlement).toContain('这些年的青春')
-    expect(normalSettlement).not.toMatch(/第二十季度|五年的青春/)
+    const forcedSettlement = playScenePath('phd_settle', forcedState)
+    expect(forcedSettlement).not.toContain('达到毕业条件')
     expect(forcedSettlement).toContain('第二十八季度')
     expect(forcedSettlement).toContain('第七年')
+    expect(forcedSettlement).toContain('退学申请')
     expect(miniEndings.mini_phd_drop.description).toContain('七年')
     expect(miniEndings.mini_phd_drop.description).not.toContain('五年')
   })

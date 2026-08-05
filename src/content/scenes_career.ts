@@ -230,8 +230,16 @@ export const careerScenes: Record<string, Scene> = {
     id: 'phd_settle',
     bg: 'night_campus',
     nodes: [
+      { type: 'branch', condition: 'flag:stageFailed', then: 'phd_settle_drop', otherwise: 'phd_settle_normal' }
+    ]
+  },
+
+  phd_settle_normal: {
+    id: 'phd_settle_normal',
+    bg: 'night_campus',
+    nodes: [
       { type: 'line', line: { text: '最低五年期限已过。达到毕业条件的这个季度,你的博士生涯迎来了终审。' } },
-      { type: 'branch', condition: 'flag:stageFailed', then: 'phd_settle_drop', otherwise: 'phd_settle_check' }
+      { type: 'effects', effects: {}, next: 'phd_settle_check' }
     ]
   },
 
