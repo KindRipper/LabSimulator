@@ -1,7 +1,8 @@
 import { beforeEach, describe, expect, it } from 'vitest'
 import { getContent, loadContent } from '../../src/content'
 import { experimentMoneyCost } from '../../src/engine/balance'
-import { requiredAction } from '../../src/engine/researchEngine'
+import { isResearchAction, requiredAction } from '../../src/engine/researchEngine'
+import { getStageMetrics } from '../../src/engine/stageEngine'
 import type { ActionType, ProjectDef, StageId } from '../../src/engine/types'
 import { useGameStore } from '../../src/stores/game'
 import {
@@ -84,7 +85,11 @@ describe('deterministic full journey', () => {
         const state = store.stateData
         const activeProject = state.projects.find((project) => !project.done)
         let action: ActionType = 'rest'
-        if (!activeProject) {
+        const requiredPapers = data.stages[state.stage].requirements?.projects ?? 0
+        const stageRequirementMet = getStageMetrics(state).papers >= requiredPapers
+        if (stageRequirementMet) {
+          action = 'rest'
+        } else if (!activeProject) {
           const published = new Set(state.papers.map((paper) => paper.projectId))
           const project = Object.values(data.projects).find(
             (candidate) => candidate.stage === state.stage && !published.has(candidate.id)
@@ -95,6 +100,11 @@ describe('deterministic full journey', () => {
           }
         } else {
           action = nextJourneyAction(store, data.projects[activeProject.projectId])
+        }
+
+        const preparedProject = state.projects.find((project) => !project.done)
+        if (preparedProject && isResearchAction(action)) {
+          preparedProject.progress = 99
         }
 
         store.doAction(action, suppressEvents)

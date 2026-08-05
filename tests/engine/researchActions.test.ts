@@ -137,6 +137,28 @@ describe('research actions follow the active pipeline stage', () => {
     expect(state.projects[0].progress).toBeGreaterThan(10)
     expect(state.actionsLeft).toBe(3)
   })
+
+  it.each([
+    ['experiment', 'experiment', 1],
+    ['analyze', 'data', 2],
+    ['write', 'paper', 3],
+    ['submit', 'submit', 4]
+  ] as const)('%s completes only the current %s stage and discards overflow', (
+    action,
+    stage,
+    expectedStageIndex
+  ) => {
+    const state = activeState(project, stage)
+    state.projects[0].progress = 99
+
+    useAction(state, gameData(), newAction(action), () => 0.99)
+
+    expect(state.projects[0]).toMatchObject({
+      stageIndex: expectedStageIndex,
+      progress: 0,
+      done: false
+    })
+  })
 })
 
 describe('research action resource costs', () => {

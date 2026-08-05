@@ -106,6 +106,20 @@ describe('game store save checkpoints', () => {
     })
   })
 
+  it('does not recreate an intro-selected project after advancing to another stage', () => {
+    const store = startAtFirstTurn()
+    const oldProjectId = store.stateData.projects[0]?.projectId
+    expect(oldProjectId).toBeDefined()
+    expect(getContent().projects[oldProjectId!].stage).toBe('undergrad')
+
+    store.advanceStage('graduate')
+    expect(playUntilStable(store)).toBe('turn')
+
+    expect(store.stateData.stage).toBe('graduate')
+    expect(store.stateData.projects).toEqual([])
+    expect(store.stateData.flags.projectId).toBe(oldProjectId)
+  })
+
   it('loads an overlong historical quarter into forced settlement', () => {
     const store = startAtFirstTurn()
     const historicalState = JSON.parse(JSON.stringify(store.stateData)) as typeof store.stateData

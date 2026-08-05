@@ -157,6 +157,9 @@ function act(type: ActionType) {
 .turn-main {
   position: absolute;
   inset: 64px 0 0 0;
+  min-height: 0;
+  overflow-x: hidden;
+  overflow-y: auto;
   padding: 18px 22px 20px;
   display: flex;
   gap: 18px;
@@ -254,13 +257,23 @@ function act(type: ActionType) {
 }
 
 @media (max-width: 900px) {
+  .turn-main {
+    display: block;
+    padding: 172px 18px 96px;
+  }
+
+  .turn-main :deep(.stats-panel) {
+    top: 12px;
+    left: 18px;
+    right: 18px;
+    width: auto;
+  }
+
   .action-panel { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 }
 
 @media (max-width: 600px) {
   .turn-main {
-    display: block;
-    overflow-y: auto;
     padding: 172px 12px 96px;
   }
 

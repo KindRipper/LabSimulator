@@ -158,38 +158,38 @@ export function advanceProject(
     return null
   }
 
-  ps.progress += amount
+  ps.progress = Math.min(100, ps.progress + amount)
+  if (ps.progress < 100) return null
 
-  while (ps.progress >= 100) {
-    ps.progress -= 100
-    ps.stageIndex += 1
-    if (ps.stageIndex >= def.stages.length) {
-      // 全部完成,发表!
-      ps.stageIndex = def.stages.length - 1
-      ps.progress = 100
-      ps.done = true
-      const coeff = AUTHOR_RANK_COEFF[Math.min(ps.authorRank, 3) - 1] ?? 0.3
-      const paper: PaperRecord = {
-        id: `paper_${Date.now()}`,
-        projectId: def.id,
-        title: def.title,
-        journal: def.targetJournal,
-        authorRank: ps.authorRank,
-        reputation: Math.round(def.reputationReward * coeff),
-        stage: state.stage
-      }
-      state.papers.push(paper)
-      state.stats.reputation = Math.min(100, state.stats.reputation + paper.reputation)
-      // 记录职业累计成果,仅供最终结算使用
-      state.flags['paperCount'] = state.papers.length
-      const tiers = ['C', 'B', 'A', 'top']
-      const curIdx = tiers.indexOf(paper.journal)
-      const bestIdx = tiers.indexOf(String(state.flags['bestJournal'] ?? 'C'))
-      if (curIdx > bestIdx) state.flags['bestJournal'] = paper.journal
-      return paper
-    }
+  ps.stageIndex += 1
+  if (ps.stageIndex < def.stages.length) {
+    ps.progress = 0
+    return null
   }
-  return null
+
+  // 全部完成,发表!
+  ps.stageIndex = def.stages.length - 1
+  ps.progress = 100
+  ps.done = true
+  const coeff = AUTHOR_RANK_COEFF[Math.min(ps.authorRank, 3) - 1] ?? 0.3
+  const paper: PaperRecord = {
+    id: `paper_${Date.now()}`,
+    projectId: def.id,
+    title: def.title,
+    journal: def.targetJournal,
+    authorRank: ps.authorRank,
+    reputation: Math.round(def.reputationReward * coeff),
+    stage: state.stage
+  }
+  state.papers.push(paper)
+  state.stats.reputation = Math.min(100, state.stats.reputation + paper.reputation)
+  // 记录职业累计成果,仅供最终结算使用
+  state.flags['paperCount'] = state.papers.length
+  const tiers = ['C', 'B', 'A', 'top']
+  const curIdx = tiers.indexOf(paper.journal)
+  const bestIdx = tiers.indexOf(String(state.flags['bestJournal'] ?? 'C'))
+  if (curIdx > bestIdx) state.flags['bestJournal'] = paper.journal
+  return paper
 }
 
 /** 实验进度回退(设备被抢、数据丢失等) */
