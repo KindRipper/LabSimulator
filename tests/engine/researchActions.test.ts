@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest'
+import { reviewStatusMessage } from '../../src/engine/researchEngine'
 import { ACTION_DEFS, createInitialState } from '../../src/engine/state'
 import { useAction } from '../../src/engine/turnEngine'
 import type {
@@ -322,6 +323,24 @@ describe('journal review outcomes', () => {
     expect(result.logs).toContain('审稿第1轮：收到大修意见，论文需修改后重投')
   })
 
+  it('shows major revision during rewriting and resubmission after the paper is ready', () => {
+    const { def, state } = submittedState('top')
+    useAction(state, gameData(def), 'submit', () => 0.2)
+
+    expect(reviewStatusMessage(state.projects[0], def)).toBe('大修：请修改论文后重新投稿')
+
+    state.projects[0].progress = 99
+    useAction(state, gameData(def), 'write', () => 0.99)
+
+    expect(state.projects[0]).toMatchObject({
+      stageIndex: def.stages.indexOf('submit'),
+      reviewRound: 1,
+      reviewStatus: 'not_submitted'
+    })
+    expect(reviewStatusMessage(state.projects[0], def)).toBe('待重新投稿')
+    expect(reviewStatusMessage(state.projects[0], def)).not.toContain('拒')
+  })
+
   it.each([
     ['top', 'A'],
     ['A', 'B'],
@@ -346,6 +365,13 @@ describe('journal review outcomes', () => {
     expect(state.papers).toEqual([])
     expect(def.targetJournal).toBe(targetJournal)
     expect(result.logs).toContain(`审稿第1轮：稿件被拒，转投[${nextJournal}]`)
+  })
+
+  it('shows rejection only while rewriting a rejected paper', () => {
+    const { def, state } = submittedState('top')
+    useAction(state, gameData(def), 'submit', () => 0.99)
+
+    expect(reviewStatusMessage(state.projects[0], def)).toBe('稿件被拒：修改后转投当前期刊')
   })
 
   it.each([

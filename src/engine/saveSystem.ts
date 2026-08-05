@@ -24,6 +24,7 @@ const REVIEW_STATUSES = new Set(['not_submitted', 'under_review', 'major_revisio
 const MAX_ACTION_POINTS = 100
 const MAX_QUARTER = 1_000
 const MAX_SCENE_INDEX = 100_000
+const LEGACY_REVIEW_BOUNDARY_PROGRESS = 99
 /** 已发布存档曾允许、但当前阶段表已缩短的历史季度上限。 */
 const HISTORICAL_STAGE_MAX_QUARTERS: Partial<Record<StageId, number>> = {
   undergrad: 16
@@ -278,6 +279,16 @@ function hydrateProjectReviewState(state: GameStateData, data: GameData): boolea
   for (const project of state.projects) {
     const definition = data.projects[project.projectId]
     if (!definition) return false
+    const lacksReviewState = project.reviewRound === undefined
+      && project.reviewStatus === undefined
+      && project.currentJournal === undefined
+    const publishStageIndex = definition.stages.indexOf('publish')
+    if (!project.done && lacksReviewState && project.stageIndex === publishStageIndex) {
+      const submitStageIndex = definition.stages.indexOf('submit')
+      if (submitStageIndex < 0) return false
+      project.stageIndex = submitStageIndex
+      project.progress = LEGACY_REVIEW_BOUNDARY_PROGRESS
+    }
     if (project.reviewRound === undefined) project.reviewRound = 0
     if (project.reviewStatus === undefined) project.reviewStatus = 'not_submitted'
     if (project.currentJournal === undefined) project.currentJournal = definition.targetJournal

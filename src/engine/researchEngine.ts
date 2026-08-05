@@ -273,6 +273,20 @@ function reviewOutcomeLog(
   }
 }
 
+/** 根据审稿状态与当前流水线段生成玩家提示。 */
+export function reviewStatusMessage(project: ProjectState, def: ProjectDef): string | null {
+  if (project.reviewRound === 0) return null
+  if (project.reviewStatus === 'under_review') return '稿件正在审稿中'
+
+  const stage = def.stages[project.stageIndex]
+  if (stage === 'submit') return '待重新投稿'
+  if (stage !== 'paper') return null
+  if (project.reviewStatus === 'major_revision') return '大修：请修改论文后重新投稿'
+  return project.currentJournal === def.targetJournal
+    ? '稿件被拒：修改后可重新投稿'
+    : '稿件被拒：修改后转投当前期刊'
+}
+
 /** 实验进度回退(设备被抢、数据丢失等) */
 export function regressProject(state: GameStateData, def: ProjectDef, amount: number): void {
   const ps = state.projects.find((p) => !p.done && p.projectId === def.id)

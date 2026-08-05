@@ -1,5 +1,6 @@
 import { beforeEach, describe, expect, it } from 'vitest'
 import { getContent, loadContent } from '../../src/content'
+import { performResearchAction } from '../../src/engine/researchEngine'
 import * as saveSystem from '../../src/engine/saveSystem'
 import type { SaveData } from '../../src/engine/types'
 import { installLocalStorage } from '../helpers/gameTestContext'
@@ -163,6 +164,50 @@ describe('save migration', () => {
     expect(input).toEqual(before)
     expect(hydrated).not.toBe(input)
     expect(hydrated?.state.projects[0]).not.toBe(input.state.projects[0])
+  })
+
+  it('moves only pre-review V2 publish cursors to an immediate review boundary', () => {
+    const legacyProject = {
+      ...legacyState().projects[0],
+      stageIndex: 4,
+      progress: 20
+    }
+    const reviewedProject = {
+      ...legacyProject,
+      reviewRound: 1,
+      reviewStatus: 'under_review',
+      currentJournal: 'B'
+    }
+    const legacyInput = v2Save({ projects: [legacyProject] }, 'legacy-publish')
+    const reviewedInput = v2Save({ projects: [reviewedProject] }, 'reviewed-publish')
+    const legacyBefore = structuredClone(legacyInput)
+    const reviewedBefore = structuredClone(reviewedInput)
+
+    const legacy = saveSystem.hydrateSave(legacyInput, getContent())
+    const reviewed = saveSystem.hydrateSave(reviewedInput, getContent())
+
+    expect(legacy?.state.projects[0]).toMatchObject({
+      stageIndex: 3,
+      progress: 99,
+      reviewRound: 0,
+      reviewStatus: 'not_submitted',
+      currentJournal: 'C',
+      done: false
+    })
+    expect(reviewed?.state.projects[0]).toMatchObject({
+      stageIndex: 4,
+      progress: 20,
+      reviewRound: 1,
+      reviewStatus: 'under_review',
+      currentJournal: 'B',
+      done: false
+    })
+    expect(legacyInput).toEqual(legacyBefore)
+    expect(reviewedInput).toEqual(reviewedBefore)
+
+    const result = performResearchAction(legacy!.state, getContent(), 'submit', () => 0)
+    expect(result.paper).toBeDefined()
+    expect(legacy?.state.projects[0]).toMatchObject({ reviewRound: 1, done: true })
   })
 
   it.each([

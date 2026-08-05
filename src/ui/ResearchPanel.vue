@@ -6,7 +6,8 @@ import {
   getActiveProjectState,
   JOURNAL_LABELS,
   PIPELINE_LABELS,
-  requiredAction
+  requiredAction,
+  reviewStatusMessage
 } from '../engine/researchEngine'
 import type { ProjectDef } from '../engine/types'
 
@@ -33,13 +34,8 @@ const authorRankName = computed(() => {
 })
 
 const reviewMessage = computed(() => {
-  const project = activeProject.value?.state
-  if (!project || project.reviewRound === 0) return null
-  if (project.reviewStatus === 'major_revision') return '大修：请修改论文后重新投稿'
-  if (project.reviewStatus === 'under_review') return '稿件正在审稿中'
-  return project.currentJournal === activeProject.value?.def.targetJournal
-    ? '稿件被拒：修改后可重新投稿'
-    : '稿件被拒：修改后转投当前期刊'
+  const active = activeProject.value
+  return active ? reviewStatusMessage(active.state, active.def) : null
 })
 
 const nextStep = computed(() => {
