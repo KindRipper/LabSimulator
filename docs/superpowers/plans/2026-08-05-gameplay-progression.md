@@ -276,8 +276,11 @@ git commit -m "feat: add journal review revision and transfer outcomes"
 - Modify: `src/engine/types.ts`
 - Modify: `src/engine/state.ts`
 - Modify: `src/engine/turnEngine.ts`
+- Modify: `src/engine/saveSystem.ts`
+- Modify: `src/stores/game.ts`
 - Modify: `src/content/events.ts`
 - Create: `tests/engine/eventScheduler.test.ts`
+- Extend: `tests/engine/saveSystem.test.ts`
 
 **Interfaces:**
 - Removes: `EventTrigger.chance`
@@ -293,10 +296,12 @@ Assert that:
 - once events never repeat;
 - conditions and stage scopes filter before weighted selection;
 - no eligible candidates returns null without consuming cooldown.
+- a pre-scheduler V2 save defaults `eventTriggeredQuarter` to `null` without mutating input;
+- entering a new stage clears the prior stage's quarter cooldown even when both quarters are `1`.
 
 - [ ] **Step 2: Implement a single global roll**
 
-Set `EVENT_CHANCE_PER_ACTION = 0.12`. First filter by stage, once-history and conditions; then perform one global roll; then choose one candidate by weight. After an event is selected, set `eventTriggeredQuarter = state.quarter`; reset naturally because quarter changes.
+Set `EVENT_CHANCE_PER_ACTION = 0.12`. First filter by stage, once-history and conditions; then perform one global roll; then choose one candidate by weight. After an event is selected, set `eventTriggeredQuarter = state.quarter`; ordinary quarter changes clear the comparison naturally, and `advanceStage()` must explicitly reset it because stage quarters restart at `1`.
 
 - [ ] **Step 3: Remove per-event chances**
 
@@ -311,7 +316,7 @@ Expected: maximum one event per quarter and deterministic weighted selection.
 - [ ] **Step 5: Commit**
 
 ```powershell
-git add src/engine/types.ts src/engine/state.ts src/engine/turnEngine.ts src/content/events.ts tests/engine/eventScheduler.test.ts
+git add src/engine/types.ts src/engine/state.ts src/engine/turnEngine.ts src/engine/saveSystem.ts src/stores/game.ts src/content/events.ts tests/engine/eventScheduler.test.ts tests/engine/saveSystem.test.ts
 git commit -m "feat: schedule at most one weighted event per quarter"
 ```
 
