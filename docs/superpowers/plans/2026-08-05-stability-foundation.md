@@ -127,6 +127,7 @@ git commit -m "test: add deterministic vitest harness"
 **Interfaces:**
 - Produces: `validateCondition(expr: ConditionExpr): string[]`
 - Produces: `evalCondition(expr: ConditionExpr, state: GameStateData): boolean`
+- Produces: `isEventEligible(state: GameStateData, event: RandomEventDef): boolean`
 - Consumes: `RandomEventDef.trigger.conditions`
 
 - [ ] **Step 1: Write failing grammar and regression tests**
@@ -142,7 +143,8 @@ expect(evalCondition('stat:research=>25', state)).toBe(false)
 expect(validateCondition('stat:research=>25')).toContain('无法识别的条件表达式')
 ```
 
-Add an event regression test proving `ev_author_stolen` is ineligible at research 10.
+Add an event regression test proving `ev_author_stolen` is ineligible at research 10 by calling
+`isEventEligible()` directly. Keep this regression deterministic; RNG injection belongs to Task 3.
 
 - [ ] **Step 2: Run tests and confirm the current fail-open behavior**
 
@@ -158,7 +160,9 @@ Unknown identifiers and malformed syntax return `false`; `validateCondition()` r
 
 - [ ] **Step 4: Remove the duplicate event evaluator**
 
-Import `evalCondition` in both `sceneRunner.ts` and `turnEngine.ts`; delete `evalSimpleCondition`. In `validation.ts`, validate every scene branch condition and every event trigger condition.
+Import `evalCondition` in both `sceneRunner.ts` and `turnEngine.ts`; delete `evalSimpleCondition`.
+Extract `isEventEligible()` in `turnEngine.ts` and make event selection call it. In `validation.ts`,
+validate every scene branch condition and every event trigger condition.
 
 - [ ] **Step 5: Run focused and content tests**
 
