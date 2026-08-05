@@ -5,6 +5,7 @@ import { createInitialState } from '../engine/state'
 import { advance, choose } from '../engine/sceneRunner'
 import { getContent } from '../content'
 import { applyEventActions, checkStageComplete, nextQuarter, useAction } from '../engine/turnEngine'
+import { systemRandom, type RandomSource } from '../engine/random'
 import { addProject } from '../engine/researchEngine'
 import { loadGame, saveGame } from '../engine/saveSystem'
 
@@ -197,9 +198,9 @@ export const useGameStore = defineStore('game', () => {
   }
 
   /** 回合内执行一次行动 */
-  function doAction(type: ActionType) {
+  function doAction(type: ActionType, rng: RandomSource = systemRandom) {
     const data = getContent()
-    const result = useAction(stateData.value, data, type)
+    const result = useAction(stateData.value, data, type, rng)
     if (result.logs.length) lastLogs.value = result.logs
 
     if (result.eventSceneId) {

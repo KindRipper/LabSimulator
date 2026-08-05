@@ -4,7 +4,7 @@ import { getContent, loadContent } from '../../src/content'
 import * as turnEngine from '../../src/engine/turnEngine'
 import type { EventAction } from '../../src/engine/types'
 import { useGameStore } from '../../src/stores/game'
-import { installLocalStorage, playUntilStable } from '../helpers/gameTestContext'
+import { installLocalStorage, playUntilStable, sequenceRng } from '../helpers/gameTestContext'
 
 function parsedSave(slotName: string) {
   const raw = localStorage.getItem(`ivory_save_${slotName}`)
@@ -16,6 +16,10 @@ function parsedSave(slotName: string) {
       phase: string
       sceneId: string
       sceneIndex?: number
+      quarter: number
+      stats: { money: number }
+      eventHistory: string[]
+      pendingEventActions: EventAction[] | null
     }
   }
 }
@@ -108,6 +112,76 @@ describe('game store save checkpoints', () => {
     const reloaded = useGameStore()
     expect(reloaded.continueGame()).toBe(true)
     expect(reloaded.stateData.stats.mental).toBe(mentalBefore - 8)
+  })
+
+  it('dispatches an injected event before quarter settlement and autosaves its action once', () => {
+    const store = startAtFirstTurn()
+    const stableAuto = localStorage.getItem('ivory_save_auto')
+    const moneyBefore = store.stateData.stats.money
+    store.stateData.actionsLeft = 1
+
+    let rngCalls = 0
+    const fixedRng = sequenceRng([0.99, 0.99, 0.99, 0, 0.99, 0.99, 0])
+    const trackedRng = () => {
+      rngCalls += 1
+      return fixedRng()
+    }
+
+    store.doAction('study', trackedRng)
+
+    expect(rngCalls).toBeGreaterThan(0)
+    expect(store.stateData.phase).toBe('scene')
+    expect(store.currentSceneId).toBe('ev_funding_cut_scene')
+    expect(store.stateData.eventHistory).toEqual(['ev_funding_cut'])
+    expect(store.stateData.pendingEventActions).toEqual([
+      { op: 'modifyStat', stat: 'money', delta: -12 }
+    ])
+    expect(store.stateData.quarter).toBe(1)
+    expect(localStorage.getItem('ivory_save_auto')).toBe(stableAuto)
+
+    expect(playUntilStable(store)).toBe('turn')
+    expect(store.stateData.quarter).toBe(2)
+    expect(store.stateData.stats.money).toBe(moneyBefore - 12)
+    expect(store.stateData.pendingEventActions).toBeNull()
+
+    const saved = parsedSave('auto')
+    expect(saved.state).toMatchObject({
+      phase: 'turn',
+      quarter: 2,
+      eventHistory: ['ev_funding_cut'],
+      pendingEventActions: null,
+      stats: { money: moneyBefore - 12 }
+    })
+
+    expect(playUntilStable(store)).toBe('turn')
+    expect(store.stateData.stats.money).toBe(moneyBefore - 12)
+  })
+
+  it('finishes an injected event before choosing stage settlement over quarter settlement', () => {
+    const store = startAtFirstTurn()
+    const project = store.stateData.projects.find((candidate) => !candidate.done)
+    expect(project).toBeDefined()
+    project!.stageIndex = getContent().projects[project!.projectId].stages.length - 1
+    project!.progress = 99
+    store.stateData.actionsLeft = 1
+    const moneyBefore = store.stateData.stats.money
+
+    store.doAction(
+      'experiment',
+      sequenceRng([0.99, 0.99, 0.99, 0, 0.99, 0.99, 0])
+    )
+
+    expect(store.currentSceneId).toBe('ev_funding_cut_scene')
+    expect(store.stateData.papers).toHaveLength(1)
+    expect(store.stateData.actionsLeft).toBe(0)
+    expect(store.stateData.quarter).toBe(1)
+
+    expect(playUntilStable(store)).toBe('ending')
+    expect(store.ended?.mini).toBe(true)
+    expect(store.stateData.flags.stageFailed).toBe(false)
+    expect(store.stateData.quarter).toBe(1)
+    expect(store.stateData.stats.money).toBe(moneyBefore - 12)
+    expect(store.stateData.pendingEventActions).toBeNull()
   })
 
   it('does not leak legacy module pending actions into a new game', () => {

@@ -1,6 +1,5 @@
 import { beforeEach, describe, expect, it } from 'vitest'
 import { getContent, loadContent } from '../../src/content'
-import { useAction } from '../../src/engine/turnEngine'
 import type { StageId } from '../../src/engine/types'
 import { useGameStore } from '../../src/stores/game'
 import {
@@ -70,8 +69,7 @@ describe('deterministic full journey', () => {
           store.startProject(project.id)
         }
 
-        useAction(store.stateData, data, 'experiment', suppressEvents)
-        store.ensureSettlement()
+        store.doAction('experiment', suppressEvents)
 
         if (store.stateData.phase !== 'turn') {
           reachedEnding = stabilize(store) === 'ending'
