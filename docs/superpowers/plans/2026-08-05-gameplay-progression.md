@@ -220,8 +220,10 @@ git commit -m "feat: align player actions with the research pipeline"
 - Modify: `src/engine/types.ts`
 - Modify: `src/engine/researchEngine.ts`
 - Modify: `src/engine/balance.ts`
+- Modify: `src/engine/saveSystem.ts`
 - Modify: `src/ui/ResearchPanel.vue`
 - Extend: `tests/engine/researchActions.test.ts`
+- Extend: `tests/engine/saveSystem.test.ts`
 
 **Interfaces:**
 - Adds: `ProjectState.reviewRound: number`
@@ -230,6 +232,11 @@ git commit -m "feat: align player actions with the research pipeline"
 - Produces: `resolveReview(state, def, project, rng): 'accept' | 'major_revision' | 'reject'`
 
 - [ ] **Step 1: Write deterministic review tests**
+
+Also load a pre-review V2 save fixture. Hydration must default `reviewRound` to `0`,
+`reviewStatus` to `not_submitted`, and `currentJournal` to the project definition's target journal
+without mutating the parsed input. Keep `SAVE_VERSION = 2` because this schema is still part of the
+same unreleased V2 implementation.
 
 Use fixed RNG sequences to assert all three outcomes. A major revision returns to `paper` at 60% progress; rejection returns to `paper` at 35% and downgrades `top→A→B→C`; acceptance completes publication.
 
@@ -257,7 +264,7 @@ Run: `npm.cmd run test:run -- tests/engine/researchActions.test.ts`
 - [ ] **Step 5: Commit**
 
 ```powershell
-git add src/engine/types.ts src/engine/researchEngine.ts src/engine/balance.ts src/ui/ResearchPanel.vue tests/engine/researchActions.test.ts
+git add src/engine/types.ts src/engine/researchEngine.ts src/engine/balance.ts src/engine/saveSystem.ts src/ui/ResearchPanel.vue tests/engine/researchActions.test.ts tests/engine/saveSystem.test.ts
 git commit -m "feat: add journal review revision and transfer outcomes"
 ```
 
