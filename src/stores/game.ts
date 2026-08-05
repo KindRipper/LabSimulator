@@ -4,7 +4,8 @@ import type { ActionType, Choice, DialogueLine, GameStateData, SceneNode } from 
 import { createInitialState } from '../engine/state'
 import { advance, choose } from '../engine/sceneRunner'
 import { getContent } from '../content'
-import { applyEventActions, checkStageComplete, nextQuarter, useAction } from '../engine/turnEngine'
+import { applyEventActions, nextQuarter, useAction } from '../engine/turnEngine'
+import { getStageMetrics, getStageStatus } from '../engine/stageEngine'
 import { systemRandom, type RandomSource } from '../engine/random'
 import { addProject } from '../engine/researchEngine'
 import { loadGame, saveGame } from '../engine/saveSystem'
@@ -17,10 +18,6 @@ export interface EndedInfo {
 export const useGameStore = defineStore('game', () => {
   const stateData = ref<GameStateData>(createInitialState())
 
-  /** 季度数上限从阶段配置读取,默认 8 */
-  function stageMaxQuarters(): number {
-    return getContent().stages[stateData.value.stage]?.quarters ?? 8
-  }
   const currentSceneId = computed(() => stateData.value.sceneId)
   const pendingNode = ref<SceneNode | null>(null)
   const lastLogs = ref<string[]>([])
@@ -37,6 +34,21 @@ export const useGameStore = defineStore('game', () => {
   )
 
   const stageName = computed(() => getContent().stages[stateData.value.stage]?.name ?? '')
+
+  function enterSettleForStageStatus(includeFailure: boolean): boolean {
+    const stage = getContent().stages[stateData.value.stage]
+    if (!stage) return false
+    const status = getStageStatus(stateData.value, stage)
+    if (status === 'eligible') {
+      enterSettle(false)
+      return true
+    }
+    if (includeFailure && status === 'failed') {
+      enterSettle(true)
+      return true
+    }
+    return false
+  }
 
   function enterScene(sceneId: string) {
     const state = stateData.value
@@ -157,11 +169,8 @@ export const useGameStore = defineStore('game', () => {
       stateData.value.pendingEventActions = null
       lastLogs.value = applyEventActions(stateData.value, getContent(), pending)
     }
-    // 组会/事件场景播放结束后:若阶段已达标 → 阶段结算;否则若行动点耗尽 → 季度结算
-    if (checkStageComplete(stateData.value, getContent())) {
-      enterSettle(false)
-      return
-    }
+    // 组会/事件场景播放结束后:先按成果与任期判断阶段结算,再处理季度结算
+    if (enterSettleForStageStatus(stateData.value.actionsLeft <= 0)) return
     if (stateData.value.actionsLeft <= 0) {
       settleQuarter()
       return
@@ -210,10 +219,7 @@ export const useGameStore = defineStore('game', () => {
       return
     }
 
-    if (result.stageComplete) {
-      enterSettle(false)
-      return
-    }
+    if (enterSettleForStageStatus(result.quarterEnded)) return
 
     if (result.quarterEnded) {
       settleQuarter()
@@ -222,9 +228,17 @@ export const useGameStore = defineStore('game', () => {
 
   /** 季度结算:组会 → 季度推进 → 季度剧情 */
   function settleQuarter() {
-    if (stateData.value.quarter >= stageMaxQuarters()) {
-      enterSettle(true)
-      return
+    if (enterSettleForStageStatus(true)) return
+
+    const stage = getContent().stages[stateData.value.stage]
+    const metrics = getStageMetrics(stateData.value)
+    const hasEarlyResults = stage
+      ? metrics.papers >= (stage.requirements?.projects ?? 0)
+        && stateData.value.quarter < stage.minQuarters
+      : false
+    if (hasEarlyResults) {
+      banner.value = '成果已达标，还需完成本阶段最低任期'
+      setTimeout(() => (banner.value = ''), 3000)
     }
     nextQuarter(stateData.value)
     // 季度专属剧情(约定场景 id:{stage}_q_{quarter}),在组会之后播放
@@ -237,16 +251,17 @@ export const useGameStore = defineStore('game', () => {
       run()
       return
     }
-    banner.value = `第 ${stateData.value.quarter} 季度开始了`
-    setTimeout(() => (banner.value = ''), 3000)
+    if (!hasEarlyResults) {
+      banner.value = `第 ${stateData.value.quarter} 季度开始了`
+      setTimeout(() => (banner.value = ''), 3000)
+    }
     backToTurn()
   }
 
   /** 阶段结算 */
   function enterSettle(forced: boolean) {
     const data = getContent()
-    const complete = checkStageComplete(stateData.value, data)
-    stateData.value.flags['stageFailed'] = forced || !complete
+    stateData.value.flags['stageFailed'] = forced
     const settleScene = data.stages[stateData.value.stage]?.settleScene
     if (!settleScene) {
       // 无结算场景(内容未提供),直接结束
@@ -276,10 +291,7 @@ export const useGameStore = defineStore('game', () => {
   /** UI 兜底:回合界面下行动点耗尽时自动结算(防止任何遗漏路径卡死) */
   function ensureSettlement() {
     if (stateData.value.phase !== 'turn') return
-    if (checkStageComplete(stateData.value, getContent())) {
-      enterSettle(false)
-      return
-    }
+    if (enterSettleForStageStatus(stateData.value.actionsLeft <= 0)) return
     if (stateData.value.actionsLeft <= 0) {
       settleQuarter()
     }

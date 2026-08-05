@@ -58,18 +58,17 @@ describe('deterministic full journey', () => {
       for (let actionGuard = 0; actionGuard < 2000; actionGuard++) {
         const state = store.stateData
         const activeProject = state.projects.find((project) => !project.done)
+        let action: 'experiment' | 'rest' = 'experiment'
         if (!activeProject) {
           const published = new Set(state.papers.map((paper) => paper.projectId))
           const project = Object.values(data.projects).find(
             (candidate) => candidate.stage === state.stage && !published.has(candidate.id)
           )
-          if (!project) {
-            throw new Error(`no unpublished project: ${journeyContext(store)}`)
-          }
-          store.startProject(project.id)
+          if (project) store.startProject(project.id)
+          else action = 'rest'
         }
 
-        store.doAction('experiment', suppressEvents)
+        store.doAction(action, suppressEvents)
 
         if (store.stateData.phase !== 'turn') {
           reachedEnding = stabilize(store) === 'ending'

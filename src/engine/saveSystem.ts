@@ -255,7 +255,7 @@ function isStateCompatibleWithContent(state: GameStateData, data: GameData): boo
   const scene = data.scenes[state.sceneId]
   if (!stage || !scene) return false
 
-  const maxQuarter = stage.quarters ?? 8
+  const maxQuarter = stage.maxQuarters
   if (state.quarter > maxQuarter) return false
 
   const maxSceneIndex = state.phase === 'turn' ? scene.nodes.length : scene.nodes.length - 1

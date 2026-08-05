@@ -2,7 +2,7 @@ import { createPinia, setActivePinia } from 'pinia'
 import { beforeEach, describe, expect, it } from 'vitest'
 import { getContent, loadContent } from '../../src/content'
 import * as turnEngine from '../../src/engine/turnEngine'
-import type { EventAction } from '../../src/engine/types'
+import type { EventAction, PaperRecord } from '../../src/engine/types'
 import { useGameStore } from '../../src/stores/game'
 import { installLocalStorage, playUntilStable, sequenceRng } from '../helpers/gameTestContext'
 
@@ -29,6 +29,19 @@ function startAtFirstTurn() {
   store.startNewGame()
   expect(playUntilStable(store)).toBe('turn')
   return store
+}
+
+function currentStagePaper(store: ReturnType<typeof useGameStore>): PaperRecord {
+  const projectId = store.stateData.projects[0]?.projectId ?? 'quantum_dot'
+  return {
+    id: 'stage-paper',
+    projectId,
+    title: 'Stage paper',
+    journal: 'C',
+    authorRank: 1,
+    reputation: 10,
+    stage: store.stateData.stage
+  }
 }
 
 function legacyPendingEventSlot() {
@@ -157,7 +170,7 @@ describe('game store save checkpoints', () => {
     expect(store.stateData.stats.money).toBe(moneyBefore - 12)
   })
 
-  it('finishes an injected event before choosing stage settlement over quarter settlement', () => {
+  it('finishes an injected event before advancing the quarter when成果 are early', () => {
     const store = startAtFirstTurn()
     const project = store.stateData.projects.find((candidate) => !candidate.done)
     expect(project).toBeDefined()
@@ -176,12 +189,49 @@ describe('game store save checkpoints', () => {
     expect(store.stateData.actionsLeft).toBe(0)
     expect(store.stateData.quarter).toBe(1)
 
-    expect(playUntilStable(store)).toBe('ending')
-    expect(store.ended?.mini).toBe(true)
-    expect(store.stateData.flags.stageFailed).toBe(false)
-    expect(store.stateData.quarter).toBe(1)
+    expect(playUntilStable(store)).toBe('turn')
+    expect(store.ended).toBeNull()
+    expect(store.stateData.flags.stageFailed).toBeUndefined()
+    expect(store.stateData.quarter).toBe(2)
+    expect(store.banner).toBe('成果已达标，还需完成本阶段最低任期')
     expect(store.stateData.stats.money).toBe(moneyBefore - 12)
     expect(store.stateData.pendingEventActions).toBeNull()
+  })
+
+  it('enters normal settlement when成果 meet the requirement at the minimum duration', () => {
+    const store = startAtFirstTurn()
+    store.stateData.quarter = 12
+    store.stateData.papers = [currentStagePaper(store)]
+
+    store.ensureSettlement()
+
+    expect(store.currentSceneId).toBe('ch1_settle')
+    expect(store.stateData.flags.stageFailed).toBe(false)
+  })
+
+  it('enters forced settlement at the maximum duration without enough成果', () => {
+    const store = startAtFirstTurn()
+    store.stateData.quarter = 12
+    store.stateData.papers = []
+    store.stateData.actionsLeft = 0
+
+    store.ensureSettlement()
+
+    expect(store.currentSceneId).toBe('ch1_settle')
+    expect(store.stateData.flags.stageFailed).toBe(true)
+  })
+
+  it('keeps the remaining actions in the final quarter before forced settlement', () => {
+    const store = startAtFirstTurn()
+    store.stateData.quarter = 12
+    store.stateData.papers = []
+    store.stateData.actionsLeft = 2
+
+    store.doAction('rest', sequenceRng([]))
+
+    expect(store.stateData.phase).toBe('turn')
+    expect(store.stateData.actionsLeft).toBe(1)
+    expect(store.stateData.flags.stageFailed).toBeUndefined()
   })
 
   it('does not leak legacy module pending actions into a new game', () => {

@@ -70,8 +70,10 @@ export interface StageDef {
   introScene: string
   /** 阶段结算场景(评估小结局) */
   settleScene: string
-  /** 本阶段季度数上限(年×4),默认 8 */
-  quarters?: number
+  /** 达标后最早可结算的季度 */
+  minQuarters: number
+  /** 未达标时强制结算的季度 */
+  maxQuarters: number
   /** 成果与数值门槛,后续 M1 使用 */
   requirements?: { stats?: Partial<StatValue>; projects?: number }
 }
