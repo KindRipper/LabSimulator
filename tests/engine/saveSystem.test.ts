@@ -147,6 +147,24 @@ describe('save migration', () => {
     expect(migrated?.state).not.toBe(input.state)
   })
 
+  it('hydrates pre-review V2 projects from their definitions without mutating input', () => {
+    const input = v2Save()
+    const before = structuredClone(input)
+
+    const hydrated = saveSystem.hydrateSave(input, getContent())
+
+    expect(hydrated?.state.projects[0]).toMatchObject({
+      projectId: 'proj_wash',
+      reviewRound: 0,
+      reviewStatus: 'not_submitted',
+      currentJournal: getContent().projects.proj_wash.targetJournal
+    })
+    expect(hydrated?.version).toBe(2)
+    expect(input).toEqual(before)
+    expect(hydrated).not.toBe(input)
+    expect(hydrated?.state.projects[0]).not.toBe(input.state.projects[0])
+  })
+
   it.each([
     null,
     [],

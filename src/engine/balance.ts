@@ -1,3 +1,5 @@
+import type { JournalTier } from './types'
+
 export const RESEARCH_MENTAL_COST = 1
 export const WORK_MENTAL_COST = 2
 export const REST_RECOVERY = 10
@@ -15,6 +17,26 @@ export const MIN_RESEARCH_PROGRESS = 15
 export const RESEARCH_PROGRESS_BASE = 35
 export const DIFFICULTY_PROGRESS_PENALTY = 3
 export const RESEARCH_PROGRESS_STAT_SCALE = 80
+
+export const REVIEW_ACCEPT_RATE: Record<JournalTier, number> = {
+  C: 0.75,
+  B: 0.55,
+  A: 0.35,
+  top: 0.15
+}
+export const REVIEW_MAJOR_REVISION_RATE = 0.35
+export const REVIEW_RESEARCH_BONUS_MAX = 0.15
+export const REVIEW_NETWORK_BONUS_MAX = 0.05
+export const REVIEW_ACCEPT_RATE_MIN = 0.1
+export const REVIEW_ACCEPT_RATE_MAX = 0.9
+export const REVIEW_MAJOR_REVISION_PROGRESS = 60
+export const REVIEW_REJECTION_PROGRESS = 35
+export const REVIEW_JOURNAL_DOWNGRADE: Record<JournalTier, JournalTier> = {
+  top: 'A',
+  A: 'B',
+  B: 'C',
+  C: 'C'
+}
 
 export function experimentMoneyCost(difficulty: number): number {
   if (difficulty <= 3) return EXPERIMENT_MONEY_COST.low

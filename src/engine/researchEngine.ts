@@ -17,6 +17,15 @@ import {
   RESEARCH_MENTAL_COST,
   RESEARCH_PROGRESS_BASE,
   RESEARCH_PROGRESS_STAT_SCALE,
+  REVIEW_ACCEPT_RATE,
+  REVIEW_ACCEPT_RATE_MAX,
+  REVIEW_ACCEPT_RATE_MIN,
+  REVIEW_JOURNAL_DOWNGRADE,
+  REVIEW_MAJOR_REVISION_PROGRESS,
+  REVIEW_MAJOR_REVISION_RATE,
+  REVIEW_NETWORK_BONUS_MAX,
+  REVIEW_REJECTION_PROGRESS,
+  REVIEW_RESEARCH_BONUS_MAX,
   STUDY_INSIGHT_BONUS,
   experimentMoneyCost
 } from './balance'
@@ -95,7 +104,6 @@ export function performResearchAction(
   action: Extract<ActionType, 'experiment' | 'analyze' | 'write' | 'submit'>,
   rng: RandomSource
 ): ResearchActionResult {
-  void rng
   const reason = researchActionBlockReason(state, data, action)
   if (reason) return { performed: false, logs: [], reason }
 
@@ -122,10 +130,19 @@ export function performResearchAction(
   if (action === 'experiment') {
     state.stats.research = Math.min(100, state.stats.research + EXPERIMENT_RESEARCH_GAIN)
   }
-  const paper = advanceProject(state, def, amount)
+  const stageIndexBefore = project.stageIndex
+  const stageBefore = def.stages[stageIndexBefore]
+  const papersBefore = state.papers.length
+  let paper = advanceProject(state, def, amount)
+  const logs = [`课题「${def.title}」推进`]
+  if (stageBefore === 'submit' && project.stageIndex !== stageIndexBefore) {
+    const outcome = resolveReview(state, def, project, rng)
+    logs.push(reviewOutcomeLog(project, outcome))
+    paper = state.papers[papersBefore] ?? null
+  }
   return {
     performed: true,
-    logs: [`课题「${def.title}」推进`],
+    logs,
     ...(paper ? { paper } : {})
   }
 }
@@ -138,6 +155,9 @@ export function addProject(state: GameStateData, def: ProjectDef): void {
     progress: 0,
     frozen: 0,
     authorRank: 1,
+    reviewRound: 0,
+    reviewStatus: 'not_submitted',
+    currentJournal: def.targetJournal,
     done: false
   }
   state.projects = state.projects.filter((p) => !p.done)
@@ -164,20 +184,67 @@ export function advanceProject(
   ps.stageIndex += 1
   if (ps.stageIndex < def.stages.length) {
     ps.progress = 0
+    if (def.stages[ps.stageIndex - 1] === 'paper') ps.reviewStatus = 'not_submitted'
     return null
   }
 
-  // 全部完成,发表!
-  ps.stageIndex = def.stages.length - 1
-  ps.progress = 100
-  ps.done = true
-  const coeff = AUTHOR_RANK_COEFF[Math.min(ps.authorRank, 3) - 1] ?? 0.3
+  return publishProject(state, def, ps)
+}
+
+/** 同步结算一轮审稿；投稿完成时恰好调用一次。 */
+export function resolveReview(
+  state: GameStateData,
+  def: ProjectDef,
+  project: ProjectState,
+  rng: RandomSource
+): 'accept' | 'major_revision' | 'reject' {
+  project.reviewRound += 1
+  project.reviewStatus = 'under_review'
+
+  const acceptance = Math.max(
+    REVIEW_ACCEPT_RATE_MIN,
+    Math.min(
+      REVIEW_ACCEPT_RATE_MAX,
+      REVIEW_ACCEPT_RATE[project.currentJournal]
+        + state.stats.research / 100 * REVIEW_RESEARCH_BONUS_MAX
+        + state.stats.network / 100 * REVIEW_NETWORK_BONUS_MAX
+    )
+  )
+  if (rng() < acceptance) {
+    publishProject(state, def, project)
+    return 'accept'
+  }
+
+  const paperStageIndex = def.stages.indexOf('paper')
+  project.stageIndex = paperStageIndex >= 0 ? paperStageIndex : 0
+  if (rng() < REVIEW_MAJOR_REVISION_RATE) {
+    project.progress = REVIEW_MAJOR_REVISION_PROGRESS
+    project.reviewStatus = 'major_revision'
+    return 'major_revision'
+  }
+
+  project.progress = REVIEW_REJECTION_PROGRESS
+  project.reviewStatus = 'not_submitted'
+  project.currentJournal = REVIEW_JOURNAL_DOWNGRADE[project.currentJournal]
+  return 'reject'
+}
+
+function publishProject(
+  state: GameStateData,
+  def: ProjectDef,
+  project: ProjectState
+): PaperRecord {
+  const publishStageIndex = def.stages.indexOf('publish')
+  project.stageIndex = publishStageIndex >= 0 ? publishStageIndex : def.stages.length - 1
+  project.progress = 100
+  project.done = true
+  const coeff = AUTHOR_RANK_COEFF[Math.min(project.authorRank, 3) - 1] ?? 0.3
   const paper: PaperRecord = {
     id: `paper_${Date.now()}`,
     projectId: def.id,
     title: def.title,
-    journal: def.targetJournal,
-    authorRank: ps.authorRank,
+    journal: project.currentJournal,
+    authorRank: project.authorRank,
     reputation: Math.round(def.reputationReward * coeff),
     stage: state.stage
   }
@@ -190,6 +257,20 @@ export function advanceProject(
   const bestIdx = tiers.indexOf(String(state.flags['bestJournal'] ?? 'C'))
   if (curIdx > bestIdx) state.flags['bestJournal'] = paper.journal
   return paper
+}
+
+function reviewOutcomeLog(
+  project: ProjectState,
+  outcome: 'accept' | 'major_revision' | 'reject'
+): string {
+  switch (outcome) {
+    case 'accept':
+      return `审稿第${project.reviewRound}轮：稿件被[${project.currentJournal}]接受`
+    case 'major_revision':
+      return `审稿第${project.reviewRound}轮：收到大修意见，论文需修改后重投`
+    case 'reject':
+      return `审稿第${project.reviewRound}轮：稿件被拒，转投[${project.currentJournal}]`
+  }
 }
 
 /** 实验进度回退(设备被抢、数据丢失等) */

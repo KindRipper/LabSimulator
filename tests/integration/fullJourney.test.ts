@@ -103,11 +103,17 @@ describe('deterministic full journey', () => {
         }
 
         const preparedProject = state.projects.find((project) => !project.done)
+        const completesSubmission = preparedProject
+          && action === 'submit'
+          && data.projects[preparedProject.projectId].stages[preparedProject.stageIndex] === 'submit'
         if (preparedProject && isResearchAction(action)) {
           preparedProject.progress = 99
         }
 
-        store.doAction(action, suppressEvents)
+        store.doAction(
+          action,
+          completesSubmission ? sequenceRng([0], 0.99) : suppressEvents
+        )
 
         if (store.stateData.phase !== 'turn') {
           reachedEnding = stabilize(store) === 'ending'

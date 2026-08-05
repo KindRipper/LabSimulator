@@ -20,6 +20,7 @@ const STAGE_IDS = new Set([
 
 const STAT_KEYS = ['research', 'network', 'mental', 'money', 'reputation'] as const
 const JOURNAL_TIERS = new Set(['C', 'B', 'A', 'top'])
+const REVIEW_STATUSES = new Set(['not_submitted', 'under_review', 'major_revision'])
 const MAX_ACTION_POINTS = 100
 const MAX_QUARTER = 1_000
 const MAX_SCENE_INDEX = 100_000
@@ -59,6 +60,7 @@ export function loadGame(slotName: string): GameStateData | null {
 export function hydrateSave(input: unknown, data: GameData): SaveData | null {
   const migrated = migrateSave(input)
   if (!migrated || !normalizeHistoricalQuarter(migrated.state, data)) return null
+  if (!hydrateProjectReviewState(migrated.state, data)) return null
   if (!isStateCompatibleWithContent(migrated.state, data)) return null
   return migrated
 }
@@ -212,6 +214,11 @@ function isProjectState(value: unknown): boolean {
     && isNumberInRange(value.progress, 0, 100)
     && isIntegerInRange(value.frozen, 0, 1_000)
     && isIntegerInRange(value.authorRank, 1, 3)
+    && (value.reviewRound === undefined || isIntegerInRange(value.reviewRound, 0, 1_000))
+    && (value.reviewStatus === undefined
+      || (typeof value.reviewStatus === 'string' && REVIEW_STATUSES.has(value.reviewStatus)))
+    && (value.currentJournal === undefined
+      || (typeof value.currentJournal === 'string' && JOURNAL_TIERS.has(value.currentJournal)))
     && typeof value.done === 'boolean'
 }
 
@@ -264,6 +271,17 @@ function normalizeHistoricalQuarter(state: GameStateData, data: GameData): boole
 
   state.quarter = stage.maxQuarters
   state.actionsLeft = 0
+  return true
+}
+
+function hydrateProjectReviewState(state: GameStateData, data: GameData): boolean {
+  for (const project of state.projects) {
+    const definition = data.projects[project.projectId]
+    if (!definition) return false
+    if (project.reviewRound === undefined) project.reviewRound = 0
+    if (project.reviewStatus === undefined) project.reviewStatus = 'not_submitted'
+    if (project.currentJournal === undefined) project.currentJournal = definition.targetJournal
+  }
   return true
 }
 

@@ -169,6 +169,12 @@ export interface ProjectState {
   frozen: number
   /** 署名权重:1=一作 2=共作 3=参与 */
   authorRank: number
+  /** 已完成的审稿轮次 */
+  reviewRound: number
+  /** 当前审稿状态 */
+  reviewStatus: 'not_submitted' | 'under_review' | 'major_revision'
+  /** 当前投稿期刊（拒稿转投后变化） */
+  currentJournal: JournalTier
   /** 已完成 */
   done: boolean
 }

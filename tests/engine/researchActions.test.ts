@@ -61,6 +61,9 @@ function activeState(def: ProjectDef = project, stage: PipelineStageId = def.sta
     progress: 10,
     frozen: 0,
     authorRank: 1,
+    reviewRound: 0,
+    reviewStatus: 'not_submitted',
+    currentJournal: def.targetJournal,
     done: false
   }]
   return state
@@ -68,6 +71,11 @@ function activeState(def: ProjectDef = project, stage: PipelineStageId = def.sta
 
 function newAction(type: string): ActionType {
   return type as ActionType
+}
+
+function fixedRng(...values: number[]) {
+  let index = 0
+  return () => values[index++] ?? values[values.length - 1]
 }
 
 describe('research actions follow the active pipeline stage', () => {
@@ -141,8 +149,7 @@ describe('research actions follow the active pipeline stage', () => {
   it.each([
     ['experiment', 'experiment', 1],
     ['analyze', 'data', 2],
-    ['write', 'paper', 3],
-    ['submit', 'submit', 4]
+    ['write', 'paper', 3]
   ] as const)('%s completes only the current %s stage and discards overflow', (
     action,
     stage,
@@ -266,5 +273,145 @@ describe('study insight and support actions', () => {
       'rest',
       'work'
     ])
+  })
+})
+
+describe('journal review outcomes', () => {
+  function submittedState(targetJournal: ProjectDef['targetJournal'] = 'top') {
+    const def = { ...project, targetJournal }
+    const state = activeState(def, 'submit')
+    state.projects[0].progress = 99
+    state.stats.research = 0
+    state.stats.network = 0
+    return { def, state }
+  }
+
+  it('accepts immediately when submission completes and publishes in the current journal', () => {
+    const { def, state } = submittedState('top')
+
+    const result = useAction(state, gameData(def), 'submit', () => 0.1)
+
+    expect(state.projects[0]).toMatchObject({
+      stageIndex: def.stages.indexOf('publish'),
+      progress: 100,
+      reviewRound: 1,
+      reviewStatus: 'under_review',
+      currentJournal: 'top',
+      done: true
+    })
+    expect(state.papers).toHaveLength(1)
+    expect(state.papers[0].journal).toBe('top')
+    expect(def.targetJournal).toBe('top')
+    expect(result.logs).toContain('审稿第1轮：稿件被[top]接受')
+  })
+
+  it('returns a major revision to the paper stage at sixty percent', () => {
+    const { def, state } = submittedState('top')
+
+    const result = useAction(state, gameData(def), 'submit', () => 0.2)
+
+    expect(state.projects[0]).toMatchObject({
+      stageIndex: def.stages.indexOf('paper'),
+      progress: 60,
+      reviewRound: 1,
+      reviewStatus: 'major_revision',
+      currentJournal: 'top',
+      done: false
+    })
+    expect(state.papers).toEqual([])
+    expect(result.logs).toContain('审稿第1轮：收到大修意见，论文需修改后重投')
+  })
+
+  it.each([
+    ['top', 'A'],
+    ['A', 'B'],
+    ['B', 'C'],
+    ['C', 'C']
+  ] as const)('rejects %s immediately, returns to paper at 35%%, and transfers to %s', (
+    targetJournal,
+    nextJournal
+  ) => {
+    const { def, state } = submittedState(targetJournal)
+
+    const result = useAction(state, gameData(def), 'submit', () => 0.99)
+
+    expect(state.projects[0]).toMatchObject({
+      stageIndex: def.stages.indexOf('paper'),
+      progress: 35,
+      reviewRound: 1,
+      reviewStatus: 'not_submitted',
+      currentJournal: nextJournal,
+      done: false
+    })
+    expect(state.papers).toEqual([])
+    expect(def.targetJournal).toBe(targetJournal)
+    expect(result.logs).toContain(`审稿第1轮：稿件被拒，转投[${nextJournal}]`)
+  })
+
+  it.each([
+    ['C', 0.749, 0.75],
+    ['B', 0.549, 0.55],
+    ['A', 0.349, 0.35],
+    ['top', 0.149, 0.15]
+  ] as const)('uses the %s base acceptance boundary', (journal, acceptedRoll, declinedRoll) => {
+    const accepted = submittedState(journal)
+    const declined = submittedState(journal)
+
+    useAction(accepted.state, gameData(accepted.def), 'submit', () => acceptedRoll)
+    useAction(declined.state, gameData(declined.def), 'submit', () => declinedRoll)
+
+    expect([
+      accepted.state.projects[0].done,
+      declined.state.projects[0].done
+    ]).toEqual([true, false])
+  })
+
+  it.each([
+    [100, 0, 0.499, 0.5],
+    [0, 100, 0.399, 0.4]
+  ] as const)(
+    'caps research/network acceptance contributions for stats %i/%i',
+    (research, network, acceptedRoll, declinedRoll) => {
+      const accepted = submittedState('A')
+      const declined = submittedState('A')
+      accepted.state.stats.research = research
+      accepted.state.stats.network = network
+      declined.state.stats.research = research
+      declined.state.stats.network = network
+
+      useAction(accepted.state, gameData(accepted.def), 'submit', () => acceptedRoll)
+      useAction(declined.state, gameData(declined.def), 'submit', () => declinedRoll)
+
+      expect([
+        accepted.state.projects[0].done,
+        declined.state.projects[0].done
+      ]).toEqual([true, false])
+    }
+  )
+
+  it('uses a thirty-five percent major-revision band after acceptance', () => {
+    const major = submittedState('top')
+    const rejected = submittedState('top')
+
+    useAction(major.state, gameData(major.def), 'submit', fixedRng(0.5, 0.349))
+    useAction(rejected.state, gameData(rejected.def), 'submit', fixedRng(0.5, 0.35))
+
+    expect([
+      major.state.projects[0].reviewStatus,
+      rejected.state.projects[0].reviewStatus
+    ]).toEqual(['major_revision', 'not_submitted'])
+  })
+
+  it('clamps final acceptance at ninety percent', () => {
+    const belowClamp = submittedState('C')
+    belowClamp.state.stats.research = 100
+    belowClamp.state.stats.network = 100
+    const atClamp = structuredClone(belowClamp.state)
+
+    useAction(belowClamp.state, gameData(belowClamp.def), 'submit', () => 0.899)
+    useAction(atClamp, gameData(belowClamp.def), 'submit', () => 0.9)
+
+    expect(belowClamp.state.projects[0].done).toBe(true)
+    expect(atClamp.projects[0].done).toBe(false)
   })
 })

@@ -32,6 +32,16 @@ const authorRankName = computed(() => {
   return rank === 1 ? '一作' : rank === 2 ? '共作' : '参与'
 })
 
+const reviewMessage = computed(() => {
+  const project = activeProject.value?.state
+  if (!project || project.reviewRound === 0) return null
+  if (project.reviewStatus === 'major_revision') return '大修：请修改论文后重新投稿'
+  if (project.reviewStatus === 'under_review') return '稿件正在审稿中'
+  return project.currentJournal === activeProject.value?.def.targetJournal
+    ? '稿件被拒：修改后可重新投稿'
+    : '稿件被拒：修改后转投当前期刊'
+})
+
 const nextStep = computed(() => {
   const active = activeProject.value
   if (!active) return null
@@ -72,7 +82,8 @@ const nextStep = computed(() => {
     <template v-else>
       <div class="rp-head">
         <span class="rp-title">{{ activeProject.def.title }}</span>
-        <span class="rp-badge">{{ JOURNAL_LABELS[activeProject.def.targetJournal] }}</span>
+        <span class="rp-badge">当前期刊：{{ JOURNAL_LABELS[activeProject.state.currentJournal] }}</span>
+        <span class="rp-badge">审稿轮次：{{ activeProject.state.reviewRound }}</span>
         <span class="rp-badge rank" :class="{ stolen: activeProject.state.authorRank > 1 }">
           署名:{{ authorRankName }}
         </span>
@@ -106,6 +117,9 @@ const nextStep = computed(() => {
       <div v-if="nextStep" class="next-step" :class="{ frozen: activeProject.state.frozen > 0 }">
         下一步：{{ nextStep }}
         <span v-if="activeProject.state.frozen > 0">（课题冻结中，剩余 {{ activeProject.state.frozen }} 次行动）</span>
+      </div>
+      <div v-if="reviewMessage" class="review-message" :class="activeProject.state.reviewStatus">
+        {{ reviewMessage }}
       </div>
     </template>
 
@@ -210,6 +224,15 @@ const nextStep = computed(() => {
 
 .next-step { margin-top: 10px; font-size: 13px; color: #ffd98a; }
 .next-step.frozen { color: #f07f7f; }
+.review-message {
+  margin-top: 8px;
+  padding: 8px 10px;
+  border-left: 3px solid #f07f7f;
+  background: rgba(240, 127, 127, 0.1);
+  color: #f0b0a8;
+  font-size: 13px;
+}
+.review-message.under_review { border-color: #7fb0f0; color: #a9c9f0; }
 
 .papers { margin-top: 16px; border-top: 1px dashed rgba(180, 195, 220, 0.25); padding-top: 12px; }
 .paper-item { font-size: 13px; color: #d8d6d0; margin: 4px 0; display: flex; gap: 10px; flex-wrap: wrap; }
