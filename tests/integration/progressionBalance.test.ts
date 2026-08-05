@@ -18,6 +18,7 @@ import type {
   StageId,
   StatKey
 } from '../../src/engine/types'
+import { DEFAULT_ACTION_POINTS } from '../../src/engine/state'
 import { useGameStore } from '../../src/stores/game'
 import {
   installLocalStorage,
@@ -324,6 +325,18 @@ describe('deterministic progression balance', () => {
     focused = simulate('focused')
     balanced = simulate('balanced')
     neglectful = simulate('neglectful')
+  })
+
+  it('requires 304 actions to enter every configured minimum quarter before settlement checks', () => {
+    // Exhausting the quarter before minQuarters calls nextQuarter(), then the
+    // meeting scene returns through backToTurn(), which checks eligible before
+    // any action is taken in the newly entered minimum quarter.
+    const actionsBeforeMinimumQuarters = STAGE_ORDER.reduce(
+      (total, stage) => total + (getContent().stages[stage].minQuarters - 1) * DEFAULT_ACTION_POINTS,
+      0
+    )
+
+    expect(actionsBeforeMinimumQuarters).toBe(304)
   })
 
   it('lets the focused strategy complete at least six stages and reach a final ending under 340 actions', () => {

@@ -235,4 +235,4 @@ labsimulator/
 
 门禁中的 `completedStages` 只记录正常 `eligible` 结算;被最大任期强制结算的阶段单独记入 `forcedFailedStages`。`visitedStages` 记录实际进入过的阶段,`stageEndings` 记录走到的阶段小结局,`finalEndingId` 只记录非小结局的最终结局。
 
-中性事件下,仅满足八阶段最低任期也至少需要 `Σ(4 × (minQuarters - 1) + 1) = 312` 次玩家行动。因此 Focused 的窗口是完成至少 6 个阶段并在 `<340` 次行动内达到最终结局;`<260` 与既定最低任期不相容,不能通过强制触发扣行动点事件规避。
+中性事件下,进入八阶段最低任期季度需要 `Σ(4 × (minQuarters - 1)) = 304` 次玩家行动:上一季度耗尽行动后,`nextQuarter()` 先进入最低任期季度,meeting 场景结束时 `backToTurn()` 会在新季度行动前检查 `eligible`。因此 Focused 的 `<340` 窗口在纯任期下限之上保留 36 次行动的科研与资源管理余量;当前固定策略实际使用 321 次。`<260` 仍与既定最低任期不相容,不能通过强制触发扣行动点事件规避。
