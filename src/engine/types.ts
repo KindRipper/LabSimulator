@@ -209,6 +209,8 @@ export interface RandomEventDef {
 export interface GameStateData {
   stage: StageId
   sceneId: string
+  /** 当前场景节点下标 */
+  sceneIndex: number
   stats: StatValue
   flags: Record<string, boolean | number | string>
   /** 已触发的小结局,value 为下一阶段 */

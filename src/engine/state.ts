@@ -43,6 +43,7 @@ export function createInitialState(): GameStateData {
   return {
     stage: 'undergrad',
     sceneId: 'title',
+    sceneIndex: 0,
     stats: { ...DEFAULT_STATS },
     flags: {},
     miniEndings: {},

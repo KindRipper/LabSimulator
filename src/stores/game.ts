@@ -1,7 +1,7 @@
 ﻿import { defineStore } from 'pinia'
 import { ref, computed } from 'vue'
 import type { ActionType, Choice, DialogueLine, GameStateData, SceneNode } from '../engine/types'
-import { createInitialState, DEFAULT_ACTION_POINTS } from '../engine/state'
+import { createInitialState } from '../engine/state'
 import { advance, choose } from '../engine/sceneRunner'
 import { getContent } from '../content'
 import { applyEventActions, checkStageComplete, nextQuarter, pendingEventActions, useAction } from '../engine/turnEngine'
@@ -20,8 +20,7 @@ export const useGameStore = defineStore('game', () => {
   function stageMaxQuarters(): number {
     return getContent().stages[stateData.value.stage]?.quarters ?? 8
   }
-  const currentSceneId = ref('title')
-  const nodeIndex = ref(0)
+  const currentSceneId = computed(() => stateData.value.sceneId)
   const pendingNode = ref<SceneNode | null>(null)
   const lastLogs = ref<string[]>([])
   const ended = ref<EndedInfo | null>(null)
@@ -41,10 +40,16 @@ export const useGameStore = defineStore('game', () => {
 
   const stageName = computed(() => getContent().stages[stateData.value.stage]?.name ?? '')
 
+  function enterScene(sceneId: string) {
+    const state = stateData.value
+    state.phase = 'scene'
+    state.sceneId = sceneId
+    state.sceneIndex = 0
+    pendingNode.value = null
+  }
+
   function startNewGame() {
     stateData.value = createInitialState()
-    currentSceneId.value = 'title'
-    nodeIndex.value = 0
     ended.value = null
     pendingNode.value = null
     lastLogs.value = []
@@ -60,15 +65,7 @@ export const useGameStore = defineStore('game', () => {
   function loadFromSlot(slotName: string): boolean {
     const s = loadGame(slotName)
     if (!s) return false
-    // 旧版存档迁移(季度制前为 semester 字段)
-    const raw = s as GameStateData & { semester?: number }
-    if (raw.quarter === undefined) {
-      raw.quarter = raw.semester ?? 1
-      raw.actionsLeft = raw.actionPoints ?? DEFAULT_ACTION_POINTS
-    }
     stateData.value = s
-    currentSceneId.value = s.sceneId
-    nodeIndex.value = 0
     ended.value = null
     pendingNode.value = null
     lastLogs.value = []
@@ -94,11 +91,11 @@ export const useGameStore = defineStore('game', () => {
   /** 场景推进到下一个交互点(自动跨场景跳转,直到停在 line/choice/end) */
   function run() {
     for (let guard = 0; guard < 100; guard++) {
-      const scene = getContent().scenes[currentSceneId.value]
+      const scene = getContent().scenes[stateData.value.sceneId]
       if (!scene) return
-      const result = advance(scene, stateData.value, nodeIndex.value)
-      currentSceneId.value = result.sceneId
-      nodeIndex.value = result.index
+      const result = advance(scene, stateData.value, stateData.value.sceneIndex)
+      stateData.value.sceneId = result.sceneId
+      stateData.value.sceneIndex = result.index
       pendingNode.value = result.pending
       if (result.logs.length) lastLogs.value = result.logs
 
@@ -124,7 +121,7 @@ export const useGameStore = defineStore('game', () => {
       }
       return
     }
-    console.warn('[run] 场景推进过深,疑似循环', currentSceneId.value)
+    console.warn('[run] 场景推进过深,疑似循环', stateData.value.sceneId)
   }
 
   /** 阶段衔接:结算小结局后进入下一阶段 */
@@ -137,18 +134,14 @@ export const useGameStore = defineStore('game', () => {
     s.actionsLeft = s.actionPoints
     // 跨阶段课题作废(毕业/晋升后不再继续旧课题),成果与数值保留
     s.projects = []
-    s.phase = 'scene'
     ended.value = null
-    currentSceneId.value = def.introScene
-    nodeIndex.value = 0
-    pendingNode.value = null
+    enterScene(def.introScene)
     if (def.introScene && getContent().scenes[def.introScene]) {
       run()
     } else {
       // 无开场剧情,直接进入回合
-      s.phase = 'turn'
+      backToTurn()
     }
-    saveGame('auto', s)
   }
 
   function backToTurn() {
@@ -177,29 +170,28 @@ export const useGameStore = defineStore('game', () => {
     if (pendingQuarterStory.value) {
       const sid = pendingQuarterStory.value
       pendingQuarterStory.value = null
-      stateData.value.phase = 'scene'
-      currentSceneId.value = sid
-      nodeIndex.value = 0
-      pendingNode.value = null
+      enterScene(sid)
       run()
+      return
     }
+    saveGame('auto', stateData.value)
   }
 
   /** 对话继续 */
   function next() {
     if (pendingNode.value?.type !== 'line') return
-    nodeIndex.value += 1
+    stateData.value.sceneIndex += 1
     run()
   }
 
   /** 做出选择 */
   function select(choice: Choice) {
     if (pendingNode.value?.type !== 'choice') return
-    const scene = getContent().scenes[currentSceneId.value]
+    const scene = getContent().scenes[stateData.value.sceneId]
     if (!scene) return
     const result = choose(scene, stateData.value, choice)
-    currentSceneId.value = result.sceneId
-    nodeIndex.value = result.index
+    stateData.value.sceneId = result.sceneId
+    stateData.value.sceneIndex = result.index
     pendingNode.value = null
     lastLogs.value = result.logs
     run()
@@ -213,10 +205,7 @@ export const useGameStore = defineStore('game', () => {
 
     if (result.eventSceneId) {
       // 切入事件场景(必须切换 phase,否则回合界面会覆盖场景显示)
-      stateData.value.phase = 'scene'
-      currentSceneId.value = result.eventSceneId
-      nodeIndex.value = 0
-      pendingNode.value = null
+      enterScene(result.eventSceneId)
       run()
       return
     }
@@ -238,23 +227,19 @@ export const useGameStore = defineStore('game', () => {
       return
     }
     nextQuarter(stateData.value)
-    // 自动存档
-    saveGame('auto', stateData.value)
     // 季度专属剧情(约定场景 id:{stage}_q_{quarter}),在组会之后播放
     const introScene = `${stateData.value.stage}_q_${stateData.value.quarter}`
     pendingQuarterStory.value = getContent().scenes[introScene] ? introScene : null
     // 每季度一次组会(必播)
     const meeting = getContent().scenes['meeting']
     if (meeting) {
-      stateData.value.phase = 'scene'
-      currentSceneId.value = 'meeting'
-      nodeIndex.value = 0
-      pendingNode.value = null
+      enterScene('meeting')
       run()
       return
     }
     banner.value = `第 ${stateData.value.quarter} 季度开始了`
     setTimeout(() => (banner.value = ''), 3000)
+    backToTurn()
   }
 
   /** 阶段结算 */
@@ -269,10 +254,7 @@ export const useGameStore = defineStore('game', () => {
       return
     }
     // 必须切换 phase,否则回合界面会覆盖结算场景
-    stateData.value.phase = 'scene'
-    currentSceneId.value = settleScene
-    nodeIndex.value = 0
-    pendingNode.value = null
+    enterScene(settleScene)
     run()
   }
 
