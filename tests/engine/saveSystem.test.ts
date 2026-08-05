@@ -1,4 +1,5 @@
-import { beforeEach, describe, expect, it, vi } from 'vitest'
+import { beforeEach, describe, expect, it } from 'vitest'
+import { getContent, loadContent } from '../../src/content'
 import * as saveSystem from '../../src/engine/saveSystem'
 import type { SaveData } from '../../src/engine/types'
 import { installLocalStorage } from '../helpers/gameTestContext'
@@ -43,9 +44,27 @@ function legacyState() {
   }
 }
 
+function v2Save(stateOverrides: Record<string, unknown> = {}, slotName = 'semantic') {
+  const { semester: _semester, ...state } = legacyState()
+  return {
+    version: 2,
+    savedAt: 1_700_000_000_002,
+    slotName,
+    state: {
+      ...state,
+      quarter: 3,
+      sceneIndex: 0,
+      pendingEventActions: null,
+      pendingQuarterStory: null,
+      ...stateOverrides
+    }
+  }
+}
+
 describe('save migration', () => {
-  beforeEach(() => {
+  beforeEach(async () => {
     installLocalStorage()
+    await loadContent()
   })
 
   it('migrates a real V1 semester save to a V2 quarter cursor', () => {
@@ -110,6 +129,8 @@ describe('save migration', () => {
     expect(migrated?.state.projects).toEqual([])
     expect(migrated?.state.papers).toEqual([])
     expect(migrated?.state.eventHistory).toEqual([])
+    expect(migrated?.state.pendingEventActions).toBeNull()
+    expect(migrated?.state.pendingQuarterStory).toBeNull()
     expect(migrated).not.toBe(input)
     expect(migrated?.state).not.toBe(input.state)
   })
@@ -150,16 +171,63 @@ describe('save migration', () => {
       savedAt: 1,
       slotName: 'invalid-mini-endings',
       state: { ...legacyState(), miniEndings: { mini_ug_promising: 42 } }
-    }
+    },
+    v2Save({
+      pendingEventActions: [{ op: 'modifyStat', stat: 'unknown', delta: 1 }]
+    }, 'invalid-pending-event'),
+    v2Save({ pendingQuarterStory: 42 }, 'invalid-pending-story')
   ])('rejects corrupt save payload %#', (input) => {
     expect((saveSystem as SaveSystemWithMigration).migrateSave).toBeTypeOf('function')
     expect(migrate(input)).toBeNull()
   })
 
   it('returns null when stored JSON is corrupt', () => {
-    vi.spyOn(console, 'error').mockImplementation(() => undefined)
     localStorage.setItem('ivory_save_broken', '{not-json')
 
     expect(saveSystem.loadGame('broken')).toBeNull()
+  })
+
+  it.each([
+    ['a missing scene', { sceneId: 'missing_scene' }],
+    ['an out-of-range scene cursor', { sceneIndex: 999 }],
+    ['an extreme action-point budget', { actionPoints: 1_000_000_000 }]
+  ])('rejects %s during safe loading', (_label, stateOverrides) => {
+    const input = v2Save(stateOverrides)
+    localStorage.setItem('ivory_save_semantic', JSON.stringify(input))
+
+    expect(saveSystem.loadGame('semantic')).toBeNull()
+  })
+
+  it('keeps content lookups in hydration rather than structural migration', () => {
+    expect(migrate(v2Save({ sceneId: 'missing_scene' }))).not.toBeNull()
+    expect(migrate(v2Save({ sceneIndex: 999 }))).not.toBeNull()
+    expect(migrate(v2Save({ actionPoints: 1_000_000_000 }))).toBeNull()
+  })
+
+  it('accepts a stable turn cursor immediately after the scene nodes', () => {
+    const input = v2Save({
+      stage: 'graduate',
+      sceneId: 'grad_intro',
+      sceneIndex: getContent().scenes.grad_intro.nodes.length,
+      phase: 'turn',
+      quarter: 1
+    })
+    localStorage.setItem('ivory_save_stable-turn', JSON.stringify(input))
+
+    expect(saveSystem.loadGame('stable-turn')).toMatchObject({
+      stage: 'graduate',
+      sceneId: 'grad_intro',
+      phase: 'turn'
+    })
+  })
+
+  it('hides semantically corrupt autosaves and save-list entries', () => {
+    const invalidAuto = v2Save({ sceneId: 'missing_scene' }, 'auto')
+    const validManual = v2Save({}, 'manual')
+    localStorage.setItem('ivory_save_auto', JSON.stringify(invalidAuto))
+    localStorage.setItem('ivory_save_manual', JSON.stringify(validManual))
+
+    expect(saveSystem.hasAutosave()).toBe(false)
+    expect(saveSystem.listSaves().map((save) => save.slotName)).toEqual(['manual'])
   })
 })

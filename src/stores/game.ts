@@ -4,7 +4,7 @@ import type { ActionType, Choice, DialogueLine, GameStateData, SceneNode } from 
 import { createInitialState } from '../engine/state'
 import { advance, choose } from '../engine/sceneRunner'
 import { getContent } from '../content'
-import { applyEventActions, checkStageComplete, nextQuarter, pendingEventActions, useAction } from '../engine/turnEngine'
+import { applyEventActions, checkStageComplete, nextQuarter, useAction } from '../engine/turnEngine'
 import { addProject } from '../engine/researchEngine'
 import { loadGame, saveGame } from '../engine/saveSystem'
 
@@ -27,9 +27,6 @@ export const useGameStore = defineStore('game', () => {
   const showTitle = ref(true)
   /** 显示结算横幅(发表论文等提示) */
   const banner = ref('')
-  /** 组会结束后待播放的本季度剧情场景 */
-  const pendingQuarterStory = ref<string | null>(null)
-
   const currentLine = computed<DialogueLine | null>(() =>
     pendingNode.value?.type === 'line' ? pendingNode.value.line : null
   )
@@ -134,6 +131,8 @@ export const useGameStore = defineStore('game', () => {
     s.actionsLeft = s.actionPoints
     // 跨阶段课题作废(毕业/晋升后不再继续旧课题),成果与数值保留
     s.projects = []
+    s.pendingEventActions = null
+    s.pendingQuarterStory = null
     ended.value = null
     enterScene(def.introScene)
     if (def.introScene && getContent().scenes[def.introScene]) {
@@ -152,10 +151,10 @@ export const useGameStore = defineStore('game', () => {
       if (def) addProject(stateData.value, def)
     }
     stateData.value.phase = 'turn'
-    if (pendingEventActions.value) {
-      const pending = pendingEventActions.value
-      pendingEventActions.value = null
-      lastLogs.value = applyEventActions(stateData.value, pending.data, pending.actions)
+    if (stateData.value.pendingEventActions) {
+      const pending = stateData.value.pendingEventActions
+      stateData.value.pendingEventActions = null
+      lastLogs.value = applyEventActions(stateData.value, getContent(), pending)
     }
     // 组会/事件场景播放结束后:若阶段已达标 → 阶段结算;否则若行动点耗尽 → 季度结算
     if (checkStageComplete(stateData.value, getContent())) {
@@ -167,9 +166,9 @@ export const useGameStore = defineStore('game', () => {
       return
     }
     // 组会结束后播放本季度专属剧情
-    if (pendingQuarterStory.value) {
-      const sid = pendingQuarterStory.value
-      pendingQuarterStory.value = null
+    if (stateData.value.pendingQuarterStory) {
+      const sid = stateData.value.pendingQuarterStory
+      stateData.value.pendingQuarterStory = null
       enterScene(sid)
       run()
       return
@@ -229,7 +228,7 @@ export const useGameStore = defineStore('game', () => {
     nextQuarter(stateData.value)
     // 季度专属剧情(约定场景 id:{stage}_q_{quarter}),在组会之后播放
     const introScene = `${stateData.value.stage}_q_${stateData.value.quarter}`
-    pendingQuarterStory.value = getContent().scenes[introScene] ? introScene : null
+    stateData.value.pendingQuarterStory = getContent().scenes[introScene] ? introScene : null
     // 每季度一次组会(必播)
     const meeting = getContent().scenes['meeting']
     if (meeting) {

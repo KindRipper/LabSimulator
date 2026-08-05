@@ -53,7 +53,9 @@ export function createInitialState(): GameStateData {
     actionPoints: DEFAULT_ACTION_POINTS,
     projects: [],
     papers: [],
-    eventHistory: []
+    eventHistory: [],
+    pendingEventActions: null,
+    pendingQuarterStory: null
   }
 }
 

@@ -1,5 +1,8 @@
 ﻿import type { GameStateData, SaveData } from './types'
 
+import { getContent } from '../content'
+import type { EventAction, GameData } from './types'
+
 const SAVE_PREFIX = 'ivory_save_'
 const AUTOSAVE_KEY = `${SAVE_PREFIX}auto`
 export const SAVE_VERSION = 2
@@ -17,6 +20,9 @@ const STAGE_IDS = new Set([
 
 const STAT_KEYS = ['research', 'network', 'mental', 'money', 'reputation'] as const
 const JOURNAL_TIERS = new Set(['C', 'B', 'A', 'top'])
+const MAX_ACTION_POINTS = 100
+const MAX_QUARTER = 1_000
+const MAX_SCENE_INDEX = 100_000
 
 export interface SaveSlotInfo {
   slotName: string
@@ -39,11 +45,17 @@ export function loadGame(slotName: string): GameStateData | null {
   const raw = localStorage.getItem(slotKey(slotName))
   if (!raw) return null
   try {
-    return migrateSave(JSON.parse(raw))?.state ?? null
-  } catch (e) {
-    console.error('[save] 存档损坏', e)
+    return readStoredSave(raw, getContent())?.state ?? null
+  } catch {
     return null
   }
+}
+
+/** 在结构迁移后结合当前内容校验所有可恢复引用 */
+export function hydrateSave(input: unknown, data: GameData): SaveData | null {
+  const migrated = migrateSave(input)
+  if (!migrated || !isStateCompatibleWithContent(migrated.state, data)) return null
+  return migrated
 }
 
 /** 校验并迁移旧存档,始终返回与输入不共享引用的 V2 数据 */
@@ -67,14 +79,15 @@ export function migrateSave(input: unknown): SaveData | null {
   if (state.phase !== 'scene' && state.phase !== 'turn') return null
   if (!isRecord(state.stats)) return null
   const stats = state.stats
-  if (STAT_KEYS.some((key) => !isFiniteNumber(stats[key]))) return null
-  if (!isFiniteNumber(state.actionsLeft) || !isFiniteNumber(state.actionPoints)) return null
+  if (STAT_KEYS.some((key) => !isNumberInRange(stats[key], 0, 100))) return null
+  if (!isIntegerInRange(state.actionPoints, 1, MAX_ACTION_POINTS)) return null
+  if (!isIntegerInRange(state.actionsLeft, 0, state.actionPoints)) return null
 
   const quarter = state.quarter ?? state.semester
-  if (!isFiniteNumber(quarter)) return null
+  if (!isIntegerInRange(quarter, 1, MAX_QUARTER)) return null
 
   const sceneIndex = state.sceneIndex ?? 0
-  if (!Number.isInteger(sceneIndex) || (sceneIndex as number) < 0) return null
+  if (!isIntegerInRange(sceneIndex, 0, MAX_SCENE_INDEX)) return null
 
   if (!defaultRecord(state, 'flags') || !defaultRecord(state, 'miniEndings')) return null
   if (!defaultArray(state, 'projects') || !defaultArray(state, 'papers')) return null
@@ -83,6 +96,13 @@ export function migrateSave(input: unknown): SaveData | null {
   if (!(state.projects as unknown[]).every(isProjectState)) return null
   if (!(state.papers as unknown[]).every(isPaperRecord)) return null
   if (!(state.eventHistory as unknown[]).every((item) => typeof item === 'string')) return null
+  if (state.pendingEventActions === undefined) state.pendingEventActions = null
+  if (state.pendingEventActions !== null) {
+    if (!Array.isArray(state.pendingEventActions)) return null
+    if (!state.pendingEventActions.every(isEventAction)) return null
+  }
+  if (state.pendingQuarterStory === undefined) state.pendingQuarterStory = null
+  if (state.pendingQuarterStory !== null && typeof state.pendingQuarterStory !== 'string') return null
   if (state.finalEndingId !== undefined && typeof state.finalEndingId !== 'string') return null
 
   state.quarter = quarter
@@ -94,23 +114,25 @@ export function migrateSave(input: unknown): SaveData | null {
 
 export function listSaves(): SaveSlotInfo[] {
   const infos: SaveSlotInfo[] = []
+  let data: GameData
+  try {
+    data = getContent()
+  } catch {
+    return infos
+  }
   for (let i = 0; i < localStorage.length; i++) {
     const key = localStorage.key(i)
     if (!key || !key.startsWith(SAVE_PREFIX)) continue
     const raw = localStorage.getItem(key)
     if (!raw) continue
-    try {
-      const data = migrateSave(JSON.parse(raw))
-      if (!data) continue
-      infos.push({
-        slotName: data.slotName,
-        savedAt: data.savedAt,
-        stageName: data.state.stage,
-        quarter: data.state.quarter
-      })
-    } catch {
-      /* 跳过损坏存档 */
-    }
+    const save = readStoredSave(raw, data)
+    if (!save) continue
+    infos.push({
+      slotName: save.slotName,
+      savedAt: save.savedAt,
+      stageName: save.state.stage,
+      quarter: save.state.quarter
+    })
   }
   infos.sort((a, b) => b.savedAt - a.savedAt)
   return infos
@@ -121,11 +143,25 @@ export function deleteSave(slotName: string): void {
 }
 
 export function hasAutosave(): boolean {
-  return localStorage.getItem(AUTOSAVE_KEY) !== null
+  const raw = localStorage.getItem(AUTOSAVE_KEY)
+  if (!raw) return false
+  try {
+    return readStoredSave(raw, getContent()) !== null
+  } catch {
+    return false
+  }
 }
 
 function slotKey(slotName: string): string {
   return `${SAVE_PREFIX}${slotName}`
+}
+
+function readStoredSave(raw: string, data: GameData): SaveData | null {
+  try {
+    return hydrateSave(JSON.parse(raw), data)
+  } catch {
+    return null
+  }
 }
 
 function isRecord(value: unknown): value is Record<string, unknown> {
@@ -134,6 +170,14 @@ function isRecord(value: unknown): value is Record<string, unknown> {
 
 function isFiniteNumber(value: unknown): value is number {
   return typeof value === 'number' && Number.isFinite(value)
+}
+
+function isNumberInRange(value: unknown, min: number, max: number): value is number {
+  return isFiniteNumber(value) && value >= min && value <= max
+}
+
+function isIntegerInRange(value: unknown, min: number, max: number): value is number {
+  return Number.isInteger(value) && (value as number) >= min && (value as number) <= max
 }
 
 function defaultRecord(target: Record<string, unknown>, key: string): boolean {
@@ -159,10 +203,10 @@ function isStringRecord(value: unknown): boolean {
 function isProjectState(value: unknown): boolean {
   return isRecord(value)
     && typeof value.projectId === 'string'
-    && isFiniteNumber(value.stageIndex)
-    && isFiniteNumber(value.progress)
-    && isFiniteNumber(value.frozen)
-    && isFiniteNumber(value.authorRank)
+    && isIntegerInRange(value.stageIndex, 0, 100)
+    && isNumberInRange(value.progress, 0, 100)
+    && isIntegerInRange(value.frozen, 0, 1_000)
+    && isIntegerInRange(value.authorRank, 1, 3)
     && typeof value.done === 'boolean'
 }
 
@@ -173,8 +217,61 @@ function isPaperRecord(value: unknown): boolean {
     && typeof value.title === 'string'
     && typeof value.journal === 'string'
     && JOURNAL_TIERS.has(value.journal)
-    && isFiniteNumber(value.authorRank)
-    && isFiniteNumber(value.reputation)
+    && isIntegerInRange(value.authorRank, 1, 3)
+    && isNumberInRange(value.reputation, 0, 100)
     && typeof value.stage === 'string'
     && STAGE_IDS.has(value.stage)
+}
+
+function isEventAction(value: unknown): value is EventAction {
+  if (!isRecord(value) || typeof value.op !== 'string') return false
+  switch (value.op) {
+    case 'modifyStat':
+      return typeof value.stat === 'string'
+        && STAT_KEYS.includes(value.stat as (typeof STAT_KEYS)[number])
+        && isNumberInRange(value.delta, -1_000, 1_000)
+    case 'setFlag':
+      return typeof value.flag === 'string'
+        && (typeof value.value === 'boolean'
+          || typeof value.value === 'string'
+          || isFiniteNumber(value.value))
+    case 'loseAction':
+      return isIntegerInRange(value.amount, 0, MAX_ACTION_POINTS)
+    case 'freezeProject':
+      return isIntegerInRange(value.turns, 0, 1_000)
+    case 'regressProject':
+      return isNumberInRange(value.amount, 0, 1_000)
+    case 'downgradeAuthor':
+      return true
+    case 'grantReputation':
+      return isNumberInRange(value.delta, -1_000, 1_000)
+    default:
+      return false
+  }
+}
+
+function isStateCompatibleWithContent(state: GameStateData, data: GameData): boolean {
+  const stage = data.stages[state.stage]
+  const scene = data.scenes[state.sceneId]
+  if (!stage || !scene) return false
+
+  const maxQuarter = stage.quarters ?? 8
+  if (state.quarter > maxQuarter) return false
+
+  const maxSceneIndex = state.phase === 'turn' ? scene.nodes.length : scene.nodes.length - 1
+  if (state.sceneIndex > maxSceneIndex) return false
+
+  if (state.pendingEventActions !== null && state.phase !== 'scene') return false
+  if (state.pendingQuarterStory !== null) {
+    if (state.phase !== 'scene' || !data.scenes[state.pendingQuarterStory]) return false
+  }
+
+  for (const project of state.projects) {
+    const definition = data.projects[project.projectId]
+    if (!definition || project.stageIndex >= definition.stages.length) return false
+  }
+  if (state.papers.some((paper) => !data.projects[paper.projectId])) return false
+  if (state.finalEndingId !== undefined && !data.endings[state.finalEndingId]) return false
+
+  return true
 }

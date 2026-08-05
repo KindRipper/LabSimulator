@@ -97,7 +97,7 @@ export function useAction(
       logs.push(...applyEventActions(state, data, ev.actions))
     } else {
       // 动作在事件场景播放完成后由 store 应用
-      pendingEventActions.value = { actions: ev.actions, data }
+      state.pendingEventActions = structuredClone(ev.actions)
     }
   }
 
@@ -112,11 +112,6 @@ export function useAction(
   }
 
   return result
-}
-
-/** 挂起的待执行事件动作(事件场景播放结束后应用) */
-export const pendingEventActions: { value: { actions: EventAction[]; data: GameData } | null } = {
-  value: null
 }
 
 /** 应用事件动作,返回效果日志 */

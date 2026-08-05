@@ -230,4 +230,8 @@ export interface GameStateData {
   papers: PaperRecord[]
   /** 已触发过的 once 事件 */
   eventHistory: string[]
+  /** 事件场景结束后待应用的动作 */
+  pendingEventActions: EventAction[] | null
+  /** 组会结束后待播放的季度剧情 */
+  pendingQuarterStory: string | null
 }

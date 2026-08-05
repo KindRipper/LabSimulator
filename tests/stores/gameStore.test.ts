@@ -1,6 +1,8 @@
 import { createPinia, setActivePinia } from 'pinia'
 import { beforeEach, describe, expect, it } from 'vitest'
-import { loadContent } from '../../src/content'
+import { getContent, loadContent } from '../../src/content'
+import * as turnEngine from '../../src/engine/turnEngine'
+import type { EventAction } from '../../src/engine/types'
 import { useGameStore } from '../../src/stores/game'
 import { installLocalStorage, playUntilStable } from '../helpers/gameTestContext'
 
@@ -25,10 +27,20 @@ function startAtFirstTurn() {
   return store
 }
 
+function legacyPendingEventSlot() {
+  return (turnEngine as typeof turnEngine & {
+    pendingEventActions?: {
+      value: { actions: EventAction[]; data: ReturnType<typeof getContent> } | null
+    }
+  }).pendingEventActions
+}
+
 describe('game store save checkpoints', () => {
   beforeEach(async () => {
     installLocalStorage()
     await loadContent()
+    const legacyPending = legacyPendingEventSlot()
+    if (legacyPending) legacyPending.value = null
   })
 
   it('restores the exact nonzero line of a cross-stage scene save', () => {
@@ -71,5 +83,73 @@ describe('game store save checkpoints', () => {
       phase: 'turn',
       sceneId: 'grad_intro'
     })
+  })
+
+  it('restores pending event actions and applies them exactly once after the scene', () => {
+    const store = startAtFirstTurn()
+    const pendingState = store.stateData
+    const mentalBefore = pendingState.stats.mental
+    pendingState.phase = 'scene'
+    pendingState.sceneId = 'ev_data_scooped_scene'
+    pendingState.sceneIndex = 0
+    pendingState.pendingEventActions = [
+      { op: 'modifyStat', stat: 'mental', delta: -8 }
+    ]
+    store.saveToSlot('pending-event')
+
+    setActivePinia(createPinia())
+    const loaded = useGameStore()
+    expect(loaded.loadFromSlot('pending-event')).toBe(true)
+    expect(playUntilStable(loaded)).toBe('turn')
+    expect(loaded.stateData.stats.mental).toBe(mentalBefore - 8)
+    expect(loaded.stateData.pendingEventActions).toBeNull()
+
+    setActivePinia(createPinia())
+    const reloaded = useGameStore()
+    expect(reloaded.continueGame()).toBe(true)
+    expect(reloaded.stateData.stats.mental).toBe(mentalBefore - 8)
+  })
+
+  it('does not leak legacy module pending actions into a new game', () => {
+    const legacyPending = legacyPendingEventSlot()
+    if (legacyPending) {
+      legacyPending.value = {
+        actions: [{ op: 'modifyStat', stat: 'mental', delta: -8 }],
+        data: getContent()
+      }
+    }
+
+    const store = startAtFirstTurn()
+
+    expect(store.stateData.stats.mental).toBe(52)
+    expect(store.stateData.pendingEventActions).toBeNull()
+  })
+
+  it('restores the pending quarterly story after loading during a meeting', () => {
+    const store = startAtFirstTurn()
+    const pendingState = store.stateData
+    pendingState.phase = 'scene'
+    pendingState.sceneId = 'meeting'
+    pendingState.sceneIndex = 0
+    pendingState.quarter = 2
+    pendingState.pendingQuarterStory = 'undergrad_q_2'
+    store.saveToSlot('pending-quarter-story')
+
+    setActivePinia(createPinia())
+    const loaded = useGameStore()
+    expect(loaded.loadFromSlot('pending-quarter-story')).toBe(true)
+
+    for (let guard = 0; guard < 20 && loaded.currentSceneId !== 'undergrad_q_2'; guard++) {
+      if (loaded.currentLine) {
+        loaded.next()
+      } else if (loaded.currentChoices?.[0]) {
+        loaded.select(loaded.currentChoices[0])
+      }
+    }
+
+    expect(loaded.currentSceneId).toBe('undergrad_q_2')
+    expect(loaded.stateData.phase).toBe('scene')
+    expect(loaded.stateData.pendingQuarterStory).toBeNull()
+    expect(playUntilStable(loaded)).toBe('turn')
   })
 })
