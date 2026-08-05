@@ -2,6 +2,13 @@
 import { computed, ref, watch } from 'vue'
 import { useGameStore } from '../stores/game'
 import { ACTION_DEFS } from '../engine/state'
+import { getContent } from '../content'
+import {
+  getActiveProjectState,
+  isResearchAction,
+  requiredAction,
+  researchActionBlockReason
+} from '../engine/researchEngine'
 import ResearchPanel from './ResearchPanel.vue'
 import StatsPanel from './StatsPanel.vue'
 import SaveMenu from './SaveMenu.vue'
@@ -21,6 +28,26 @@ const dots = computed(() => {
   const total = store.stateData.actionPoints
   const left = store.stateData.actionsLeft
   return Array.from({ length: total }, (_, i) => i < left)
+})
+
+const actionOptions = computed(() => {
+  const state = store.stateData
+  const data = getContent()
+  const project = getActiveProjectState(state)
+  const def = project ? data.projects[project.projectId] : undefined
+  const nextAction = project && def ? requiredAction(def.stages[project.stageIndex]) : null
+
+  return ACTION_DEFS.map((action) => {
+    const reason = isResearchAction(action.type)
+      ? researchActionBlockReason(state, data, action.type)
+      : null
+    return {
+      ...action,
+      reason,
+      recommended: action.type === nextAction,
+      disabled: state.actionsLeft <= 0 || reason !== null
+    }
+  })
 })
 
 function act(type: ActionType) {
@@ -49,14 +76,17 @@ function act(type: ActionType) {
         <ResearchPanel />
         <div class="action-panel">
           <button
-            v-for="a in ACTION_DEFS"
+            v-for="a in actionOptions"
             :key="a.type"
             class="action-btn"
-            :disabled="store.stateData.actionsLeft <= 0"
+            :class="{ recommended: a.recommended }"
+            :disabled="a.disabled"
             @click="act(a.type)"
           >
+            <span v-if="a.recommended" class="act-recommended">推荐</span>
             <span class="act-label">{{ a.label }}</span>
             <span class="act-desc">{{ a.desc }}</span>
+            <span v-if="a.reason" class="act-reason">{{ a.reason }}</span>
           </button>
         </div>
       </div>
@@ -143,7 +173,7 @@ function act(type: ActionType) {
 
 .action-panel {
   display: grid;
-  grid-template-columns: repeat(5, 1fr);
+  grid-template-columns: repeat(4, minmax(0, 1fr));
   gap: 12px;
 }
 
@@ -159,6 +189,12 @@ function act(type: ActionType) {
   cursor: pointer;
   transition: all 0.18s;
   text-align: center;
+  position: relative;
+}
+
+.action-btn.recommended {
+  border-color: #ffd98a;
+  box-shadow: 0 0 0 1px rgba(255, 217, 138, 0.18);
 }
 
 .action-btn:hover:not(:disabled) {
@@ -167,10 +203,23 @@ function act(type: ActionType) {
   transform: translateY(-2px);
 }
 
-.action-btn:disabled { opacity: 0.35; cursor: not-allowed; }
+.action-btn:disabled { opacity: 0.5; cursor: not-allowed; }
+
+.act-recommended {
+  position: absolute;
+  top: 6px;
+  right: 7px;
+  padding: 1px 6px;
+  border-radius: 999px;
+  color: #16120a;
+  background: #ffd98a;
+  font-size: 10px;
+  font-weight: bold;
+}
 
 .act-label { font-size: 16px; color: #ffd98a; letter-spacing: 0.1em; }
 .act-desc { font-size: 12px; color: #8fa3bf; }
+.act-reason { min-height: 2.4em; font-size: 11px; color: #f0a3a3; }
 
 .log-strip {
   position: absolute;
@@ -202,5 +251,30 @@ function act(type: ActionType) {
   font-size: 15px;
   color: #ffd98a;
   z-index: 6;
+}
+
+@media (max-width: 900px) {
+  .action-panel { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
+
+@media (max-width: 600px) {
+  .turn-main {
+    display: block;
+    overflow-y: auto;
+    padding: 172px 12px 96px;
+  }
+
+  .turn-main :deep(.stats-panel) {
+    top: 12px;
+    left: 12px;
+    right: 12px;
+    width: auto;
+  }
+
+  .action-panel { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
+
+@media (max-width: 380px) {
+  .action-panel { grid-template-columns: 1fr; }
 }
 </style>

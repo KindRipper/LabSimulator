@@ -10,10 +10,17 @@ import { getStageMetrics } from './stageEngine'
 import { STAT_LABELS } from './state'
 import { systemRandom, type RandomSource } from './random'
 import {
-  advanceProject,
+  REST_RECOVERY,
+  SOCIAL_NETWORK_GAIN,
+  STUDY_RESEARCH_GAIN,
+  WORK_INCOME,
+  WORK_MENTAL_COST
+} from './balance'
+import {
   downgradeAuthor,
   findActiveProject,
   freezeProject,
+  performResearchAction,
   regressProject
 } from './researchEngine'
 
@@ -42,50 +49,51 @@ export function useAction(
     return result
   }
 
-  state.actionsLeft -= 1
-  logs.push(`行动:${actionLabel(type)}`)
-
   switch (type) {
-    case 'experiment': {
-      const def = findActiveProject(state, data)
-      if (!def) {
-        logs.push('当前没有课题,先去接一个课题吧')
-        state.stats.research += 1
-      } else {
-        const mentalFactor = state.stats.mental < 20 ? 0.5 : 1
-        const moneyFactor = state.stats.money < 15 ? 0.5 : 1
-        // 每行动推进量:难度越低推进越快,科研力/心态/资金修正
-        const base = Math.max(15, 35 - def.difficulty * 3)
-        const amount = Math.round(
-          base * (1 + state.stats.research / 80) * mentalFactor * moneyFactor
+    case 'experiment':
+    case 'analyze':
+    case 'write':
+    case 'submit': {
+      const researchResult = performResearchAction(state, data, type, rng)
+      if (!researchResult.performed) {
+        if (researchResult.reason) logs.push(researchResult.reason)
+        return result
+      }
+      state.actionsLeft -= 1
+      logs.push(`行动:${actionLabel(type)}`, ...researchResult.logs)
+      if (researchResult.paper) {
+        logs.push(
+          `成果发表!期刊[${researchResult.paper.journal}] 声望 +${researchResult.paper.reputation} (署名:${authorRankLabel(researchResult.paper.authorRank)})`
         )
-        // 实践出真知:做实验也小幅提升科研力
-        state.stats.research = Math.min(100, state.stats.research + 1)
-        const paper = advanceProject(state, def, amount)
-        logs.push(`课题「${def.title}」推进`)
-        if (paper) {
-          logs.push(
-            `成果发表!期刊[${paper.journal}] 声望 +${paper.reputation} (署名:${authorRankLabel(paper.authorRank)})`
-          )
-        }
       }
       break
     }
     case 'study':
-      state.stats.research = Math.min(100, state.stats.research + 2)
-      logs.push(`${STAT_LABELS.research} +2`)
+      state.actionsLeft -= 1
+      logs.push(`行动:${actionLabel(type)}`)
+      state.stats.research = Math.min(100, state.stats.research + STUDY_RESEARCH_GAIN)
+      state.flags.insight = true
+      logs.push(`${STAT_LABELS.research} +${STUDY_RESEARCH_GAIN}`)
       break
     case 'social':
-      state.stats.network = Math.min(100, state.stats.network + 2)
-      logs.push(`${STAT_LABELS.network} +2`)
+      state.actionsLeft -= 1
+      logs.push(`行动:${actionLabel(type)}`)
+      state.stats.network = Math.min(100, state.stats.network + SOCIAL_NETWORK_GAIN)
+      logs.push(`${STAT_LABELS.network} +${SOCIAL_NETWORK_GAIN}`)
       break
     case 'rest':
-      state.stats.mental = Math.min(100, state.stats.mental + 8)
-      logs.push(`${STAT_LABELS.mental} +8`)
+      state.actionsLeft -= 1
+      logs.push(`行动:${actionLabel(type)}`)
+      state.stats.mental = Math.min(100, state.stats.mental + REST_RECOVERY)
+      logs.push(`${STAT_LABELS.mental} +${REST_RECOVERY}`)
       break
     case 'work':
-      state.stats.money = Math.min(100, state.stats.money + 12)
-      logs.push(`${STAT_LABELS.money} +12`)
+      state.actionsLeft -= 1
+      logs.push(`行动:${actionLabel(type)}`)
+      state.stats.money = Math.min(100, state.stats.money + WORK_INCOME)
+      state.stats.mental = Math.max(0, state.stats.mental - WORK_MENTAL_COST)
+      logs.push(`${STAT_LABELS.money} +${WORK_INCOME}`)
+      logs.push(`${STAT_LABELS.mental} -${WORK_MENTAL_COST}`)
       break
   }
 
@@ -198,6 +206,9 @@ export function nextQuarter(state: GameStateData): void {
 function actionLabel(type: ActionType): string {
   const map: Record<ActionType, string> = {
     experiment: '做实验',
+    analyze: '整理数据',
+    write: '写论文',
+    submit: '投稿',
     study: '上课学习',
     social: '社交应酬',
     rest: '休息放松',

@@ -127,7 +127,15 @@ export interface SaveData {
 export type GamePhase = 'scene' | 'turn'
 
 /** 行动类型 */
-export type ActionType = 'experiment' | 'study' | 'social' | 'rest' | 'work'
+export type ActionType =
+  | 'experiment'
+  | 'analyze'
+  | 'write'
+  | 'submit'
+  | 'study'
+  | 'social'
+  | 'rest'
+  | 'work'
 
 /** 期刊档次 */
 export type JournalTier = 'C' | 'B' | 'A' | 'top'

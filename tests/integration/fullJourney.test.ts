@@ -1,6 +1,8 @@
 import { beforeEach, describe, expect, it } from 'vitest'
 import { getContent, loadContent } from '../../src/content'
-import type { StageId } from '../../src/engine/types'
+import { experimentMoneyCost } from '../../src/engine/balance'
+import { requiredAction } from '../../src/engine/researchEngine'
+import type { ActionType, ProjectDef, StageId } from '../../src/engine/types'
 import { useGameStore } from '../../src/stores/game'
 import {
   installLocalStorage,
@@ -20,9 +22,15 @@ const expectedStages: StageId[] = [
 ]
 
 function journeyContext(store: ReturnType<typeof useGameStore>): string {
+  const activeProject = store.stateData.projects.find((project) => !project.done)
   return [
     `stage=${store.stateData.stage}`,
     `quarter=${store.stateData.quarter}`,
+    `actions=${store.stateData.actionsLeft}`,
+    `research=${store.stateData.stats.research}`,
+    `mental=${store.stateData.stats.mental}`,
+    `money=${store.stateData.stats.money}`,
+    `project=${activeProject ? JSON.stringify(activeProject) : 'none'}`,
     `scene=${store.currentSceneId}`,
     `pending=${store.pendingNode ? JSON.stringify(store.pendingNode) : 'null'}`
   ].join(' ')
@@ -34,6 +42,23 @@ function stabilize(store: ReturnType<typeof useGameStore>): 'turn' | 'ending' {
   } catch (error) {
     throw new Error(`scene guard exhausted: ${journeyContext(store)}`, { cause: error })
   }
+}
+
+function nextJourneyAction(
+  store: ReturnType<typeof useGameStore>,
+  def: ProjectDef
+): ActionType {
+  if (store.stateData.stats.mental < 25) return 'rest'
+  const project = store.stateData.projects.find((candidate) => !candidate.done)
+  const stage = def.stages[project?.stageIndex ?? 0]
+  const action = requiredAction(stage) ?? 'rest'
+  if (
+    action === 'experiment'
+    && store.stateData.stats.money < experimentMoneyCost(def.difficulty)
+  ) {
+    return 'work'
+  }
+  return action
 }
 
 describe('deterministic full journey', () => {
@@ -58,14 +83,18 @@ describe('deterministic full journey', () => {
       for (let actionGuard = 0; actionGuard < 2000; actionGuard++) {
         const state = store.stateData
         const activeProject = state.projects.find((project) => !project.done)
-        let action: 'experiment' | 'rest' = 'experiment'
+        let action: ActionType = 'rest'
         if (!activeProject) {
           const published = new Set(state.papers.map((paper) => paper.projectId))
           const project = Object.values(data.projects).find(
             (candidate) => candidate.stage === state.stage && !published.has(candidate.id)
           )
-          if (project) store.startProject(project.id)
-          else action = 'rest'
+          if (project) {
+            store.startProject(project.id)
+            action = nextJourneyAction(store, project)
+          }
+        } else {
+          action = nextJourneyAction(store, data.projects[activeProject.projectId])
         }
 
         store.doAction(action, suppressEvents)

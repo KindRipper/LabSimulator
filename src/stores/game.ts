@@ -168,7 +168,7 @@ export const useGameStore = defineStore('game', () => {
     const projectId = stateData.value.flags['projectId']
     if (typeof projectId === 'string' && stateData.value.projects.length === 0) {
       const def = getContent().projects[projectId]
-      if (def) addProject(stateData.value, def)
+      if (def?.stage === stateData.value.stage) addProject(stateData.value, def)
     }
     stateData.value.phase = 'turn'
     if (stateData.value.pendingEventActions) {

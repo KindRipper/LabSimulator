@@ -205,7 +205,7 @@ describe('game store save checkpoints', () => {
     const moneyBefore = store.stateData.stats.money
 
     store.doAction(
-      'experiment',
+      'submit',
       sequenceRng([0.99, 0.99, 0.99, 0, 0.99, 0.99, 0])
     )
 
@@ -233,7 +233,7 @@ describe('game store save checkpoints', () => {
     store.stateData.actionsLeft = 1
 
     store.doAction(
-      'experiment',
+      'submit',
       sequenceRng([0.99, 0.99, 0.99, 0, 0.99, 0.99, 0])
     )
     expect(store.currentSceneId).toBe('ev_funding_cut_scene')

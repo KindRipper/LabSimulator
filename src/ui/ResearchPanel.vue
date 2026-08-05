@@ -5,7 +5,8 @@ import { getContent } from '../content'
 import {
   getActiveProjectState,
   JOURNAL_LABELS,
-  PIPELINE_LABELS
+  PIPELINE_LABELS,
+  requiredAction
 } from '../engine/researchEngine'
 import type { ProjectDef } from '../engine/types'
 
@@ -29,6 +30,20 @@ const projectPool = computed<ProjectDef[]>(() => {
 const authorRankName = computed(() => {
   const rank = activeProject.value?.state.authorRank ?? 1
   return rank === 1 ? '一作' : rank === 2 ? '共作' : '参与'
+})
+
+const nextStep = computed(() => {
+  const active = activeProject.value
+  if (!active) return null
+  const stage = active.def.stages[active.state.stageIndex]
+  const action = requiredAction(stage)
+  const labels = {
+    experiment: '做实验',
+    analyze: '整理数据',
+    write: '写论文',
+    submit: '投稿'
+  }
+  return action && action in labels ? labels[action as keyof typeof labels] : null
 })
 </script>
 
@@ -88,8 +103,9 @@ const authorRankName = computed(() => {
         </div>
       </div>
 
-      <div v-if="activeProject.state.frozen > 0" class="frozen-note">
-        ⚠ 课题被冻结中,做实验无法推进
+      <div v-if="nextStep" class="next-step" :class="{ frozen: activeProject.state.frozen > 0 }">
+        下一步：{{ nextStep }}
+        <span v-if="activeProject.state.frozen > 0">（课题冻结中，剩余 {{ activeProject.state.frozen }} 次行动）</span>
       </div>
     </template>
 
@@ -192,7 +208,8 @@ const authorRankName = computed(() => {
 
 .seg-num { font-size: 11px; color: #b8c4d8; margin-top: 6px; }
 
-.frozen-note { margin-top: 10px; font-size: 13px; color: #f07f7f; }
+.next-step { margin-top: 10px; font-size: 13px; color: #ffd98a; }
+.next-step.frozen { color: #f07f7f; }
 
 .papers { margin-top: 16px; border-top: 1px dashed rgba(180, 195, 220, 0.25); padding-top: 12px; }
 .paper-item { font-size: 13px; color: #d8d6d0; margin: 4px 0; display: flex; gap: 10px; flex-wrap: wrap; }
