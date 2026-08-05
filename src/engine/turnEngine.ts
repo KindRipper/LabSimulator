@@ -5,6 +5,7 @@
   GameStateData,
   RandomEventDef
 } from './types'
+import { evalCondition } from './conditions'
 import { STAT_LABELS } from './state'
 import {
   advanceProject,
@@ -162,15 +163,8 @@ export function applyEventActions(
 /** 从事件池中掷骰出一个事件 */
 function rollEvent(state: GameStateData, data: GameData): RandomEventDef | null {
   const candidates = Object.values(data.events).filter((ev) => {
-    if (ev.trigger.stage && ev.trigger.stage !== state.stage) return false
-    if (ev.once && state.eventHistory.includes(ev.id)) return false
+    if (!isEventEligible(state, ev)) return false
     if (ev.trigger.chance !== undefined && Math.random() > ev.trigger.chance) return false
-    if (ev.trigger.conditions) {
-      for (const cond of ev.trigger.conditions) {
-        // 简化条件:仅支持 flag 与 stat 前缀,复用场景条件表达式
-        if (!evalSimpleCondition(cond, state)) return false
-      }
-    }
     return true
   })
   if (candidates.length === 0) return null
@@ -183,16 +177,11 @@ function rollEvent(state: GameStateData, data: GameData): RandomEventDef | null 
   return candidates[0]
 }
 
-function evalSimpleCondition(expr: string, state: GameStateData): boolean {
-  const m = expr.match(/^stat:(\w+)\s*>\s*(\d+)$/)
-  if (m) {
-    const key = m[1] as keyof GameStateData['stats']
-    return state.stats[key] > Number(m[2])
-  }
-  if (expr.startsWith('flag:')) {
-    return Boolean(state.flags[expr.slice(5)])
-  }
-  return true
+/** 不含随机概率的事件先决条件，便于内容校验和确定性测试。 */
+export function isEventEligible(state: GameStateData, event: RandomEventDef): boolean {
+  if (event.trigger.stage && event.trigger.stage !== state.stage) return false
+  if (event.once && state.eventHistory.includes(event.id)) return false
+  return event.trigger.conditions?.every((condition) => evalCondition(condition, state)) ?? true
 }
 
 /** 阶段达标:本阶段新增论文数达到需求 */

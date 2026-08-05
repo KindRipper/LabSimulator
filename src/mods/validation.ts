@@ -1,4 +1,5 @@
 import type { GameData } from '../engine/types'
+import { validateCondition } from '../engine/conditions'
 
 /** 内容数据完整性校验:发现引用缺失时打印警告但不阻断游戏 */
 export function validateContent(data: GameData): string[] {
@@ -22,11 +23,19 @@ export function validateContent(data: GameData): string[] {
         walk(node)
       } else if (node.type === 'branch') {
         walk(node)
+        for (const error of validateCondition(node.condition)) {
+          warnings.push(`scene ${id} condition: ${error}`)
+        }
       }
     }
   }
 
   for (const [id, ev] of Object.entries(data.events)) {
+    for (const condition of ev.trigger.conditions ?? []) {
+      for (const error of validateCondition(condition)) {
+        warnings.push(`event ${id} condition: ${error}`)
+      }
+    }
     if (ev.sceneId && !data.scenes[ev.sceneId]) {
       warnings.push(`事件 ${id} 引用了不存在的场景 ${ev.sceneId}`)
     }

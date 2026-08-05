@@ -1,5 +1,6 @@
 import type { Choice, EffectMap, GameStateData, Scene, SceneNode } from './types'
-import { applyEffects, evalCondition } from './state'
+import { evalCondition } from './conditions'
+import { applyEffects } from './state'
 
 export interface AdvanceResult {
   /** 推进后需要用户交互的节点(choice/end),或 null 表示场景流程完结 */

@@ -1,6 +1,5 @@
 ﻿import type {
   ActionType,
-  ConditionExpr,
   EffectMap,
   GameStateData,
   StatKey,
@@ -73,64 +72,4 @@ export function applyEffects(state: GameStateData, effects: EffectMap): string[]
     }
   }
   return logs
-}
-
-/**
- * 条件表达式求值,支持:
- * stat:research>=10   stat:money<30
- * flag:xxx   flag:xxx=true
- * 支持 && || ! 与括号
- */
-export function evalCondition(expr: ConditionExpr, state: GameStateData): boolean {
-  const s = expr.trim()
-  if (s === '') return true
-
-  if (s.includes('&&')) {
-    return s.split('&&').every((part) => evalCondition(part, state))
-  }
-  if (s.includes('||')) {
-    return s.split('||').some((part) => evalCondition(part, state))
-  }
-  if (s.startsWith('!')) {
-    return !evalCondition(s.slice(1), state)
-  }
-
-  const statMatch = s.match(/^stat:([a-zA-Z]+)\s*(>=|<=|==|>|<)\s*(-?\d+)$/)
-  if (statMatch) {
-    const key = statMatch[1] as StatKey
-    const op = statMatch[2]
-    const value = Number(statMatch[3])
-    const current = state.stats[key]
-    switch (op) {
-      case '>=': return current >= value
-      case '<=': return current <= value
-      case '==': return current === value
-      case '>': return current > value
-      case '<': return current < value
-    }
-  }
-
-  const flagNumMatch = s.match(/^flag:([\w.-]+)\s*(>=|<=|==|>|<)\s*(-?\d+)$/)
-  if (flagNumMatch) {
-    const key = flagNumMatch[1]
-    const op = flagNumMatch[2]
-    const value = Number(flagNumMatch[3])
-    const current = Number(state.flags[key] ?? 0)
-    switch (op) {
-      case '>=': return current >= value
-      case '<=': return current <= value
-      case '==': return current === value
-      case '>': return current > value
-      case '<': return current < value
-    }
-  }
-
-  const flagMatch = s.match(/^flag:([\w.-]+)(?:\s*==\s*(.+))?$/)
-  if (flagMatch) {
-    const key = flagMatch[1]
-    if (flagMatch[2] === undefined) return Boolean(state.flags[key])
-    return String(state.flags[key]) === flagMatch[2]
-  }
-
-  return false
 }
