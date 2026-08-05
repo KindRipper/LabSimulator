@@ -1,4 +1,5 @@
 import type { ConditionExpr, GameStateData, StatKey } from './types'
+import { getStageMetrics } from './stageEngine'
 
 const STAT_KEYS: ReadonlySet<StatKey> = new Set([
   'research',
@@ -46,6 +47,9 @@ function isValidTerm(term: string): boolean {
   if (statMatch) return STAT_KEYS.has(statMatch[1] as StatKey)
 
   if (/^stat:/.test(body)) return false
+  if (/^stage:papers\s*(>=|<=|==|>|<)\s*-?\d+$/.test(body)) return true
+  if (/^stage:bestJournal\s*==\s*(C|B|A|top)$/.test(body)) return true
+  if (/^stage:/.test(body)) return false
   if (/^flag:[\w.-]+\s*(>=|<=|==|>|<)\s*-?\d+$/.test(body)) return true
   if (/^flag:[\w.-]+(?:\s*==\s*.+)?$/.test(body)) return true
 
@@ -68,6 +72,16 @@ function evalAtomicCondition(expr: string, state: GameStateData): boolean {
   const statMatch = expr.match(/^stat:([a-zA-Z]+)\s*(>=|<=|==|>|<)\s*(-?\d+)$/)
   if (statMatch) {
     return compare(state.stats[statMatch[1] as StatKey], statMatch[2], Number(statMatch[3]))
+  }
+
+  const stagePapersMatch = expr.match(/^stage:papers\s*(>=|<=|==|>|<)\s*(-?\d+)$/)
+  if (stagePapersMatch) {
+    return compare(getStageMetrics(state).papers, stagePapersMatch[1], Number(stagePapersMatch[2]))
+  }
+
+  const stageJournalMatch = expr.match(/^stage:bestJournal\s*==\s*(C|B|A|top)$/)
+  if (stageJournalMatch) {
+    return getStageMetrics(state).bestJournal === stageJournalMatch[1]
   }
 
   const flagNumMatch = expr.match(/^flag:([\w.-]+)\s*(>=|<=|==|>|<)\s*(-?\d+)$/)

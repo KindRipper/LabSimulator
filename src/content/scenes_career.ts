@@ -239,7 +239,7 @@ export const careerScenes: Record<string, Scene> = {
     id: 'phd_settle_check',
     bg: 'night_campus',
     nodes: [
-      { type: 'branch', condition: 'stat:research>=85 || flag:paperCount>=4', then: 'phd_settle_honor', otherwise: 'phd_settle_pass' }
+      { type: 'branch', condition: 'stat:research>=85 || stage:papers>=3', then: 'phd_settle_honor', otherwise: 'phd_settle_pass' }
     ]
   },
 

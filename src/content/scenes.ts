@@ -238,7 +238,7 @@ export const scenes: Record<string, Scene> = {
     bg: 'night_campus',
     nodes: [
       { type: 'line', line: { text: '回顾这四年,你交出了一份答卷。' } },
-      { type: 'branch', condition: 'flag:paperCount>=2 || flag:bestJournal==A', then: 'settle_good', otherwise: 'settle_check2' }
+      { type: 'branch', condition: 'stage:papers>=2 || stage:bestJournal==A', then: 'settle_good', otherwise: 'settle_check2' }
     ]
   },
 
@@ -246,7 +246,7 @@ export const scenes: Record<string, Scene> = {
     id: 'settle_check2',
     bg: 'night_campus',
     nodes: [
-      { type: 'branch', condition: 'flag:paperCount>=1', then: 'settle_mid', otherwise: 'settle_work' }
+      { type: 'branch', condition: 'stage:papers>=1', then: 'settle_mid', otherwise: 'settle_work' }
     ]
   },
 

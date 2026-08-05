@@ -225,7 +225,7 @@ export const careerScenes2: Record<string, Scene> = {
     id: 'lecturer_settle_check',
     bg: 'night_campus',
     nodes: [
-      { type: 'branch', condition: 'stat:research>=80 || flag:paperCount>=3', then: 'lecturer_settle_good', otherwise: 'lecturer_settle_mid' }
+      { type: 'branch', condition: 'stat:research>=80 || stage:papers>=2', then: 'lecturer_settle_good', otherwise: 'lecturer_settle_mid' }
     ]
   },
 
@@ -386,7 +386,7 @@ export const careerScenes2: Record<string, Scene> = {
     id: 'associate_settle_check',
     bg: 'night_campus',
     nodes: [
-      { type: 'branch', condition: 'stat:research>=85 || flag:bestJournal==top', then: 'associate_settle_good', otherwise: 'associate_settle_mid' }
+      { type: 'branch', condition: 'stat:research>=85 || stage:bestJournal==top', then: 'associate_settle_good', otherwise: 'associate_settle_mid' }
     ]
   },
 
