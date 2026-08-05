@@ -61,6 +61,18 @@ function v2Save(stateOverrides: Record<string, unknown> = {}, slotName = 'semant
   }
 }
 
+function legacyUndergradQuarterSave(version: 1 | 2, quarter: number, slotName: string) {
+  if (version === 1) {
+    return {
+      version,
+      savedAt: 1_700_000_000_001,
+      slotName,
+      state: { ...legacyState(), semester: quarter }
+    }
+  }
+  return v2Save({ quarter }, slotName)
+}
+
 describe('save migration', () => {
   beforeEach(async () => {
     installLocalStorage()
@@ -219,6 +231,51 @@ describe('save migration', () => {
       sceneId: 'grad_intro',
       phase: 'turn'
     })
+  })
+
+  it.each([
+    [1, 13], [1, 14], [1, 15], [1, 16],
+    [2, 13], [2, 14], [2, 15], [2, 16]
+  ] as const)('normalizes V%i undergrad quarter %i to the current settlement boundary', (
+    version,
+    quarter
+  ) => {
+    const input = legacyUndergradQuarterSave(version, quarter, `legacy-${version}-${quarter}`)
+
+    const hydrated = saveSystem.hydrateSave(input, getContent())
+
+    expect(hydrated?.state).toMatchObject({
+      stage: 'undergrad',
+      quarter: 12,
+      actionsLeft: 0
+    })
+    const inputState = input.state as unknown as Record<string, unknown>
+    expect(inputState[version === 1 ? 'semester' : 'quarter']).toBe(quarter)
+    expect(inputState.actionsLeft).toBe(2)
+  })
+
+  it.each([1, 2] as const)('rejects V%i undergrad quarters above the historical maximum', (version) => {
+    const input = legacyUndergradQuarterSave(version, 17, `too-late-${version}`)
+
+    expect(saveSystem.hydrateSave(input, getContent())).toBeNull()
+  })
+
+  it('keeps normalized legacy quarters visible to load, list, and autosave checks', () => {
+    localStorage.setItem(
+      'ivory_save_auto',
+      JSON.stringify(legacyUndergradQuarterSave(2, 13, 'auto'))
+    )
+    localStorage.setItem(
+      'ivory_save_legacy-manual',
+      JSON.stringify(legacyUndergradQuarterSave(1, 16, 'legacy-manual'))
+    )
+
+    expect(saveSystem.hasAutosave()).toBe(true)
+    expect(saveSystem.loadGame('auto')).toMatchObject({ quarter: 12, actionsLeft: 0 })
+    expect(saveSystem.listSaves()).toEqual(expect.arrayContaining([
+      expect.objectContaining({ slotName: 'auto', quarter: 12 }),
+      expect.objectContaining({ slotName: 'legacy-manual', quarter: 12 })
+    ]))
   })
 
   it('hides semantically corrupt autosaves and save-list entries', () => {

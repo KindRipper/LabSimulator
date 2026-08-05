@@ -6,6 +6,7 @@
   RandomEventDef
 } from './types'
 import { evalCondition } from './conditions'
+import { getStageMetrics } from './stageEngine'
 import { STAT_LABELS } from './state'
 import { systemRandom, type RandomSource } from './random'
 import {
@@ -181,12 +182,11 @@ export function isEventEligible(state: GameStateData, event: RandomEventDef): bo
   return event.trigger.conditions?.every((condition) => evalCondition(condition, state)) ?? true
 }
 
-/** 阶段达标:本阶段新增论文数达到需求 */
+/** @deprecated 仅表示成果达标；阶段结算应使用 getStageStatus。 */
 export function checkStageComplete(state: GameStateData, data: GameData): boolean {
   const stage = data.stages[state.stage]
   const need = stage.requirements?.projects ?? 0
-  const stagePapers = state.papers.filter((p) => p.stage === state.stage).length
-  return stagePapers >= need
+  return getStageMetrics(state).papers >= need
 }
 
 /** 学期结算:进入下一学期 */

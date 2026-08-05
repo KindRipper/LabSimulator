@@ -34,6 +34,22 @@ function status({ quarter, papers }: { stage: StageId; quarter: number; papers: 
 }
 
 describe('stage timing', () => {
+  it('uses the planned duration boundaries for all eight stages', () => {
+    expect(Object.fromEntries(Object.entries(stages).map(([id, stage]) => [
+      id,
+      [stage.minQuarters, stage.maxQuarters]
+    ]))).toEqual({
+      undergrad: [12, 12],
+      graduate: [4, 4],
+      master: [8, 12],
+      phd: [20, 28],
+      postdoc: [4, 8],
+      lecturer: [8, 12],
+      associate: [12, 20],
+      professor: [16, 40]
+    })
+  })
+
   it('does not finish when成果达标 before the minimum duration', () => {
     expect(status({ stage: 'undergrad', quarter: 4, papers: 1 })).toBe('in_progress')
   })

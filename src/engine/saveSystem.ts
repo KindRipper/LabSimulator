@@ -1,7 +1,7 @@
 ﻿import type { GameStateData, SaveData } from './types'
 
 import { getContent } from '../content'
-import type { EventAction, GameData } from './types'
+import type { EventAction, GameData, StageId } from './types'
 
 const SAVE_PREFIX = 'ivory_save_'
 const AUTOSAVE_KEY = `${SAVE_PREFIX}auto`
@@ -23,6 +23,10 @@ const JOURNAL_TIERS = new Set(['C', 'B', 'A', 'top'])
 const MAX_ACTION_POINTS = 100
 const MAX_QUARTER = 1_000
 const MAX_SCENE_INDEX = 100_000
+/** 已发布存档曾允许、但当前阶段表已缩短的历史季度上限。 */
+const HISTORICAL_STAGE_MAX_QUARTERS: Partial<Record<StageId, number>> = {
+  undergrad: 16
+}
 
 export interface SaveSlotInfo {
   slotName: string
@@ -54,7 +58,8 @@ export function loadGame(slotName: string): GameStateData | null {
 /** 在结构迁移后结合当前内容校验所有可恢复引用 */
 export function hydrateSave(input: unknown, data: GameData): SaveData | null {
   const migrated = migrateSave(input)
-  if (!migrated || !isStateCompatibleWithContent(migrated.state, data)) return null
+  if (!migrated || !normalizeHistoricalQuarter(migrated.state, data)) return null
+  if (!isStateCompatibleWithContent(migrated.state, data)) return null
   return migrated
 }
 
@@ -248,6 +253,18 @@ function isEventAction(value: unknown): value is EventAction {
     default:
       return false
   }
+}
+
+function normalizeHistoricalQuarter(state: GameStateData, data: GameData): boolean {
+  const stage = data.stages[state.stage]
+  if (!stage || state.quarter <= stage.maxQuarters) return Boolean(stage)
+
+  const historicalMax = HISTORICAL_STAGE_MAX_QUARTERS[state.stage]
+  if (historicalMax === undefined || state.quarter > historicalMax) return false
+
+  state.quarter = stage.maxQuarters
+  state.actionsLeft = 0
+  return true
 }
 
 function isStateCompatibleWithContent(state: GameStateData, data: GameData): boolean {

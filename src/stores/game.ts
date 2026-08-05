@@ -25,6 +25,8 @@ export const useGameStore = defineStore('game', () => {
   const showTitle = ref(true)
   /** 显示结算横幅(发表论文等提示) */
   const banner = ref('')
+  /** 场景链结束、稳定回到回合界面后再显示的横幅 */
+  const pendingTurnBanner = ref('')
   const currentLine = computed<DialogueLine | null>(() =>
     pendingNode.value?.type === 'line' ? pendingNode.value.line : null
   )
@@ -63,6 +65,7 @@ export const useGameStore = defineStore('game', () => {
     ended.value = null
     pendingNode.value = null
     lastLogs.value = []
+    pendingTurnBanner.value = ''
     showTitle.value = false
     run()
   }
@@ -79,9 +82,12 @@ export const useGameStore = defineStore('game', () => {
     ended.value = null
     pendingNode.value = null
     lastLogs.value = []
+    pendingTurnBanner.value = ''
     showTitle.value = false
     if (s.phase === 'scene') {
       run()
+    } else {
+      ensureSettlement()
     }
     return true
   }
@@ -146,6 +152,7 @@ export const useGameStore = defineStore('game', () => {
     s.projects = []
     s.pendingEventActions = null
     s.pendingQuarterStory = null
+    pendingTurnBanner.value = ''
     ended.value = null
     enterScene(def.introScene)
     if (def.introScene && getContent().scenes[def.introScene]) {
@@ -182,6 +189,11 @@ export const useGameStore = defineStore('game', () => {
       enterScene(sid)
       run()
       return
+    }
+    if (pendingTurnBanner.value) {
+      banner.value = pendingTurnBanner.value
+      pendingTurnBanner.value = ''
+      setTimeout(() => (banner.value = ''), 3000)
     }
     saveGame('auto', stateData.value)
   }
@@ -237,8 +249,7 @@ export const useGameStore = defineStore('game', () => {
         && stateData.value.quarter < stage.minQuarters
       : false
     if (hasEarlyResults) {
-      banner.value = '成果已达标，还需完成本阶段最低任期'
-      setTimeout(() => (banner.value = ''), 3000)
+      pendingTurnBanner.value = '成果已达标，还需完成本阶段最低任期'
     }
     nextQuarter(stateData.value)
     // 季度专属剧情(约定场景 id:{stage}_q_{quarter}),在组会之后播放

@@ -1,5 +1,5 @@
 import { createPinia, setActivePinia } from 'pinia'
-import { beforeEach, describe, expect, it } from 'vitest'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { getContent, loadContent } from '../../src/content'
 import * as turnEngine from '../../src/engine/turnEngine'
 import type { EventAction, PaperRecord } from '../../src/engine/types'
@@ -60,6 +60,10 @@ describe('game store save checkpoints', () => {
     if (legacyPending) legacyPending.value = null
   })
 
+  afterEach(() => {
+    vi.useRealTimers()
+  })
+
   it('restores the exact nonzero line of a cross-stage scene save', () => {
     const store = startAtFirstTurn()
 
@@ -100,6 +104,27 @@ describe('game store save checkpoints', () => {
       phase: 'turn',
       sceneId: 'grad_intro'
     })
+  })
+
+  it('loads an overlong historical quarter into forced settlement', () => {
+    const store = startAtFirstTurn()
+    const historicalState = JSON.parse(JSON.stringify(store.stateData)) as typeof store.stateData
+    historicalState.quarter = 13
+    historicalState.actionsLeft = 2
+    localStorage.setItem('ivory_save_historical-quarter', JSON.stringify({
+      version: 2,
+      savedAt: 1_700_000_000_003,
+      slotName: 'historical-quarter',
+      state: historicalState
+    }))
+
+    setActivePinia(createPinia())
+    const loaded = useGameStore()
+    expect(loaded.loadFromSlot('historical-quarter')).toBe(true)
+
+    expect(loaded.stateData.quarter).toBe(12)
+    expect(loaded.currentSceneId).toBe('ch1_settle')
+    expect(loaded.stateData.flags.stageFailed).toBe(true)
   })
 
   it('restores pending event actions and applies them exactly once after the scene', () => {
@@ -196,6 +221,50 @@ describe('game store save checkpoints', () => {
     expect(store.banner).toBe('成果已达标，还需完成本阶段最低任期')
     expect(store.stateData.stats.money).toBe(moneyBefore - 12)
     expect(store.stateData.pendingEventActions).toBeNull()
+  })
+
+  it('shows the early成果 banner only after event, meeting, and quarter story finish', () => {
+    vi.useFakeTimers()
+    const store = startAtFirstTurn()
+    const project = store.stateData.projects.find((candidate) => !candidate.done)
+    expect(project).toBeDefined()
+    project!.stageIndex = getContent().projects[project!.projectId].stages.length - 1
+    project!.progress = 99
+    store.stateData.actionsLeft = 1
+
+    store.doAction(
+      'experiment',
+      sequenceRng([0.99, 0.99, 0.99, 0, 0.99, 0.99, 0])
+    )
+    expect(store.currentSceneId).toBe('ev_funding_cut_scene')
+    vi.advanceTimersByTime(5_000)
+    expect(store.banner).toBe('')
+
+    for (let guard = 0; guard < 30 && store.currentSceneId !== 'meeting'; guard++) {
+      if (store.currentLine) store.next()
+      else if (store.currentChoices?.[0]) store.select(store.currentChoices[0])
+    }
+    expect(store.currentSceneId).toBe('meeting')
+    expect(store.stateData.phase).toBe('scene')
+    expect(store.banner).toBe('')
+
+    vi.advanceTimersByTime(5_000)
+    for (let guard = 0; guard < 30 && store.currentSceneId !== 'undergrad_q_2'; guard++) {
+      if (store.currentLine) store.next()
+      else if (store.currentChoices?.[0]) store.select(store.currentChoices[0])
+    }
+    expect(store.currentSceneId).toBe('undergrad_q_2')
+    expect(store.stateData.phase).toBe('scene')
+    expect(store.banner).toBe('')
+
+    vi.advanceTimersByTime(5_000)
+    expect(playUntilStable(store)).toBe('turn')
+    expect(store.banner).toBe('成果已达标，还需完成本阶段最低任期')
+
+    vi.advanceTimersByTime(3_000)
+    expect(store.banner).toBe('')
+    expect(playUntilStable(store)).toBe('turn')
+    expect(store.banner).toBe('')
   })
 
   it('enters normal settlement when成果 meet the requirement at the minimum duration', () => {
