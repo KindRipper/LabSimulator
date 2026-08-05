@@ -342,7 +342,8 @@ git commit -m "feat: schedule at most one weighted event per quarter"
 
 With fixed RNG sequences:
 
-- Focused completes at least 6 of 8 stages and reaches a final ending in under 260 actions.
+- Focused completes at least 6 of 8 stages and reaches a final ending in under 340 actions. The
+  neutral fixed RNG suppresses random events; do not force action-loss events to game this bound.
 - Balanced completes at least 5 stages without mental or money reaching zero.
 - Neglectful fails or exits by the PhD stage; it must not reach professor.
 - Both ordinary and honor stage endings appear across the three strategies.
