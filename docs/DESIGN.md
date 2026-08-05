@@ -42,25 +42,35 @@
 ## 3. 核心玩法:成果驱动循环
 
 ```
-选择课题 → 分配行动做实验(进度条推进)
-    → 实验数据 → 写论文 → 投稿 → 发表(获得成果与声望)
-    → 成果达标 → 进入下一阶段
+选择课题 → 做实验 → 整理数据 → 写论文 → 投稿/审稿 → 发表
+    → 当前阶段成果达标 + 最低任期达标 → 进入下一阶段
     ↑                    ↑
     └──── 突发事件随时打断这条流水线
 ```
 
-- **行动点系统**:每学期有固定行动次数,行动分配在做实验 / 学习 / 社交 / 休息之间,休息回复心态
+- **行动点系统**:每季度 4 点,可分配给做实验 / 整理数据 / 写论文 / 投稿 / 学习 / 社交 / 休息 / 工作
 - **课题系统**:课题有难度、周期、潜力(预期期刊档次 C/B/A/顶刊),不同阶段解锁不同课题池
-- **成果流水线**:实验 → 数据 → 论文 → 投稿 → 发表,五段进度链;每段消耗行动点,可能因事件受阻或回退
+- **成果流水线**:`experiment → data → paper → submit → publish`;对应推荐行动为 `experiment / analyze / write / submit / submit`,审稿接受后立即完成 `publish`
 - **署名机制**:成果产出时结算署名,老师/师姐/师兄可能分走贡献,玩家署名权重决定实际收获;被抢一作等是剧情核心冲突
 - **声望系统**:由成果数量与档次决定,是各阶段晋升(毕业/升学/评职称)的硬门槛
-- **晋升条件**:每阶段有成果 + 数值双门槛,达成进入下一阶段,未达成触发阶段小结局
+- **晋升条件**:阶段状态分为 `in_progress / eligible / failed`。当前阶段成果达标且达到 `minQuarters` 为 `eligible`;到 `maxQuarters` 仍未达标为 `failed`;`eligible` 优先于 `failed`。阶段荣誉只读取当前阶段论文,职业累计成果只用于最终结局
 
 ## 4. 成长阶段(8 个)
 
 本科新生 → 毕业 → 硕士 → 博士 → 博后 → 讲师 → 副教授 → 教授/实验室负责人
 
 每阶段 = 主线课题 1~2 个 + 随机事件若干 + 阶段结算(小结局),单次通关约 30~60 分钟。
+
+| 阶段 | `minQuarters` | `maxQuarters` | 成果要求 |
+|---|---:|---:|---:|
+| 本科 | 12 | 12 | 1 篇 |
+| 毕业 | 4 | 4 | 1 篇 |
+| 硕士 | 8 | 12 | 1 篇 |
+| 博士 | 20 | 28 | 2 篇 |
+| 博后 | 4 | 8 | 2 篇 |
+| 讲师 | 8 | 12 | 1 篇 |
+| 副教授 | 12 | 20 | 2 篇 |
+| 教授 | 16 | 40 | 1 篇 |
 
 ## 5. 数值系统
 
@@ -71,6 +81,12 @@
 | 心态 | 过低触发崩溃类事件,降低实验效率 |
 | 资金 | 影响试剂/设备可用性,资金不足课题难产 |
 | 声望 | 由成果驱动,决定晋升门槛 |
+
+所有资源限制在 `0..100`。科研行动消耗心态 1;工作获得资金 12 并消耗心态 2;休息恢复心态 10;学习增加科研力 2 并提供一次 `+15%` 科研推进洞见;社交增加人脉 2;实验额外增加科研力 1。实验资金成本按难度 `1..3 / 4..6 / 7..10` 分别为 `1 / 2 / 4`,资金不足时行动被阻止且不消耗行动点。
+
+单次科研推进量为 `round(max(15, 35 - 3 × 难度) × (1 + 科研力 / 80) × 心态系数 × 洞见系数)`:心态低于 20 时心态系数为 `0.5`,否则为 `1`;有洞见时洞见系数为 `1.15`,否则为 `1`。
+
+投稿完成后立即结算一轮审稿。C/B/A/top 基础接受率分别为 `0.75 / 0.55 / 0.35 / 0.15`;科研力最多加 `0.15`,人脉最多加 `0.05`,最终接受率限制在 `0.1..0.9`。未接受时以 `0.35` 概率大修并退回 paper 进度 `60`;否则拒稿,退回进度 `35`,并按 `top→A→B→C` 转投(C 保持 C)。
 
 ## 6. 突发事件系统
 
@@ -83,7 +99,7 @@
 - 老师抢占一作 → 玩家署名降级
 - 心态崩溃 / 资金断裂 / 数据造假被发现 …
 
-事件数据格式含 `trigger`(阶段/数值/概率条件)与 `actions`(对流水线、属性、标记的增删改)。
+事件调度先按阶段、`once` 历史和条件筛选候选池,再为每次已执行行动做一次全局 `0.12` 掷骰;命中后按 `weight` 选择一个事件。同一季度最多一个随机事件,进入下一阶段时显式清除季度冷却。事件数据的 `trigger` 不含独立 `chance`,避免多个事件概率叠加。
 
 ## 7. 双结局系统
 
@@ -116,20 +132,22 @@
   "stage": "undergrad",
   "difficulty": 3,
   "targetJournal": "B",
-  "stages": ["experiment", "data", "paper", "submit", "publish"],
-  "costPerAction": 2 }
+  "reputationReward": 18,
+  "stages": ["experiment", "data", "paper", "submit", "publish"] }
 ```
 
 ### 随机事件
 
 ```json
 { "id": "event_002",
-  "trigger": { "stage": "undergrad", "chance": 0.2, "minResearch": 10 },
+  "weight": 1,
+  "once": true,
+  "trigger": { "stage": "undergrad", "conditions": ["stat:research>=10"] },
   "actions": [
-    { "op": "freeze", "target": "project", "duration": 2 },
-    { "op": "modifyStat", "target": "mental", "delta": -10 }
+    { "op": "freezeProject", "turns": 2 },
+    { "op": "modifyStat", "stat": "mental", "delta": -10 }
   ],
-  "scene": { ... } }
+  "sceneId": "event_002_scene" }
 ```
 
 ## 9. Mod 机制
@@ -156,17 +174,20 @@ labsimulator/
 │  │  ├─ types.ts            # 核心类型定义
 │  │  ├─ state.ts            # 游戏状态 (Pinia)
 │  │  ├─ sceneRunner.ts      # 场景执行器
-│  │  ├─ eventScheduler.ts   # 随机事件调度
+│  │  ├─ balance.ts          # 集中的玩法与概率常量
+│  │  ├─ stageEngine.ts      # 阶段指标与状态
+│  │  ├─ turnEngine.ts       # 行动结算与随机事件调度
 │  │  ├─ researchEngine.ts   # 成果流水线引擎
 │  │  ├─ saveSystem.ts       # 存档系统
-│  │  └─ validation.ts       # 内容数据校验
+│  │  └─ conditions.ts       # 条件表达式求值
 │  ├─ mods/
 │  │  ├─ loader.ts           # mod 加载与合并
-│  │  └─ manifest.ts
+│  │  └─ validation.ts       # 内容数据校验
 │  ├─ content/               # 内置基础内容(相当于内置 mod)
 │  │  ├─ meta.ts             # 游戏元数据
 │  │  ├─ characters.ts
-│  │  ├─ stages/             # 各阶段剧情
+│  │  ├─ scenes*.ts          # 各阶段剧情
+│  │  ├─ stages.ts           # 阶段任期与要求
 │  │  ├─ projects.ts         # 课题数据
 │  │  ├─ events.ts           # 随机事件
 │  │  └─ endings.ts          # 小结局与大结局
@@ -185,7 +206,7 @@ labsimulator/
 │     └─ cg/
 └─ docs/
    ├─ DESIGN.md              # 本文档
-   └─ CONTENT_GUIDE.md       # 内容编写指南(数据格式详解)
+   └─ ART_GUIDE.md           # 美术资产约定
 ```
 
 ## 12. 开发里程碑
@@ -201,5 +222,17 @@ labsimulator/
 
 - 8 个成长阶段,阶段链完整可达:本科 → 毕业 → 硕士 → 博士 → 博后 → 讲师 → 副教授 → 教授
 - 22 个小结局(每阶段 2-3 个,决定下一阶段入口或提前终止)、8 个大结局
-- 18 个课题(每阶段 1-5 个)、19 个随机事件、111 个场景
-- 回归测试:smoke-test.mjs(引擎动作)、content-check.mjs(内容结构)、full-run.mjs(全流程模拟)
+- 18 个课题(每阶段 1-5 个)、18 个随机事件、120 个场景
+- 回归测试使用 Vitest:引擎与内容测试位于 `tests/engine`、`tests/content`,真实 store 全流程和平衡模拟位于 `tests/integration`;完整门禁为 `npm.cmd run test:run` 与 `npm.cmd run build`
+
+## 14. 确定性平衡门禁
+
+`progressionBalance.test.ts` 用固定策略驱动真实的 `store.doAction`、`requiredAction`、场景推进和 `advanceStage`,不直接写阶段、资源、成果或结局。审稿接受掷骰固定为 `0`,随后事件掷骰固定为中性 `0.99`;普通行动的事件掷骰也固定为 `0.99`,因此不会用负面事件缩短季度。
+
+- Focused:按流水线推荐行动科研,心态低于 25 时休息,实验资金不足时工作。
+- Balanced:每季度一次改善最低的非声望属性,其余时间按流水线科研。
+- Neglectful:每季度最多一次科研,其余行动按社交 / 工作 / 休息轮换。
+
+门禁中的 `completedStages` 只记录正常 `eligible` 结算;被最大任期强制结算的阶段单独记入 `forcedFailedStages`。`visitedStages` 记录实际进入过的阶段,`stageEndings` 记录走到的阶段小结局,`finalEndingId` 只记录非小结局的最终结局。
+
+中性事件下,仅满足八阶段最低任期也至少需要 `Σ(4 × (minQuarters - 1) + 1) = 312` 次玩家行动。因此 Focused 的窗口是完成至少 6 个阶段并在 `<340` 次行动内达到最终结局;`<260` 与既定最低任期不相容,不能通过强制触发扣行动点事件规避。
