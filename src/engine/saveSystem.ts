@@ -282,11 +282,8 @@ function hydrateProjectReviewState(state: GameStateData, data: GameData): boolea
   for (const project of state.projects) {
     const definition = data.projects[project.projectId]
     if (!definition) return false
-    const lacksReviewState = project.reviewRound === undefined
-      && project.reviewStatus === undefined
-      && project.currentJournal === undefined
     const publishStageIndex = definition.stages.indexOf('publish')
-    if (!project.done && lacksReviewState && project.stageIndex === publishStageIndex) {
+    if (!project.done && project.stageIndex === publishStageIndex) {
       const submitStageIndex = definition.stages.indexOf('submit')
       if (submitStageIndex < 0) return false
       project.stageIndex = submitStageIndex

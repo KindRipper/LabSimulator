@@ -178,7 +178,7 @@ describe('save migration', () => {
     expect(hydrated?.state).not.toBe(input.state)
   })
 
-  it('moves only pre-review V2 publish cursors to an immediate review boundary', () => {
+  it('moves unfinished V2 publish cursors to review regardless of review-field completeness', () => {
     const legacyProject = {
       ...legacyState().projects[0],
       stageIndex: 4,
@@ -207,8 +207,8 @@ describe('save migration', () => {
       done: false
     })
     expect(reviewed?.state.projects[0]).toMatchObject({
-      stageIndex: 4,
-      progress: 20,
+      stageIndex: 3,
+      progress: 99,
       reviewRound: 1,
       reviewStatus: 'under_review',
       currentJournal: 'B',
@@ -218,9 +218,84 @@ describe('save migration', () => {
     expect(reviewedInput).toEqual(reviewedBefore)
 
     const result = performResearchAction(legacy!.state, getContent(), 'submit', () => 0)
+    const reviewedResult = performResearchAction(reviewed!.state, getContent(), 'submit', () => 0)
     expect(result.paper).toBeDefined()
+    expect(reviewedResult.paper).toBeDefined()
     expect(legacy?.state.projects[0]).toMatchObject({ reviewRound: 1, done: true })
+    expect(reviewed?.state.projects[0]).toMatchObject({ reviewRound: 2, done: true })
   })
+
+  it.each([
+    ['reviewRound only', { reviewRound: 2 }, 2, 'not_submitted', 'C'],
+    ['reviewStatus only', { reviewStatus: 'major_revision' }, 0, 'major_revision', 'C'],
+    ['currentJournal only', { currentJournal: 'B' }, 0, 'not_submitted', 'B'],
+    [
+      'reviewRound and reviewStatus',
+      { reviewRound: 2, reviewStatus: 'major_revision' },
+      2,
+      'major_revision',
+      'C'
+    ],
+    [
+      'reviewRound and currentJournal',
+      { reviewRound: 2, currentJournal: 'B' },
+      2,
+      'not_submitted',
+      'B'
+    ],
+    [
+      'reviewStatus and currentJournal',
+      { reviewStatus: 'major_revision', currentJournal: 'B' },
+      0,
+      'major_revision',
+      'B'
+    ]
+  ] as const)(
+    'normalizes unfinished publish with %s while preserving completed and paper cursors',
+    (_label, reviewFields, expectedRound, expectedStatus, expectedJournal) => {
+      const baseProject = {
+        ...legacyState().projects[0],
+        stageIndex: 4,
+        progress: 20,
+        ...reviewFields
+      }
+      const publishInput = v2Save({ projects: [baseProject] }, 'partial-publish')
+      const completedInput = v2Save({
+        projects: [{ ...baseProject, done: true }]
+      }, 'completed-publish')
+      const paperInput = v2Save({
+        projects: [{ ...baseProject, stageIndex: 2 }]
+      }, 'partial-paper')
+      const publishBefore = structuredClone(publishInput)
+      const completedBefore = structuredClone(completedInput)
+      const paperBefore = structuredClone(paperInput)
+
+      const publish = saveSystem.hydrateSave(publishInput, getContent())
+      const completed = saveSystem.hydrateSave(completedInput, getContent())
+      const paper = saveSystem.hydrateSave(paperInput, getContent())
+
+      expect(publish?.state.projects[0]).toMatchObject({
+        stageIndex: 3,
+        progress: 99,
+        reviewRound: expectedRound,
+        reviewStatus: expectedStatus,
+        currentJournal: expectedJournal,
+        done: false
+      })
+      expect(completed?.state.projects[0]).toMatchObject({ stageIndex: 4, progress: 20, done: true })
+      expect(paper?.state.projects[0]).toMatchObject({ stageIndex: 2, progress: 20, done: false })
+      expect(publishInput).toEqual(publishBefore)
+      expect(completedInput).toEqual(completedBefore)
+      expect(paperInput).toEqual(paperBefore)
+
+      const result = performResearchAction(publish!.state, getContent(), 'submit', () => 0)
+      expect(result.paper).toBeDefined()
+      expect(publish?.state.projects[0]).toMatchObject({
+        reviewRound: expectedRound + 1,
+        done: true
+      })
+    }
+  )
 
   it.each([
     null,
