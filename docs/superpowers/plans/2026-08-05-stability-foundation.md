@@ -237,7 +237,9 @@ git commit -m "refactor: inject deterministic event randomness"
 
 - [ ] **Step 1: Write the cross-stage save regression**
 
-Start a game, advance to the first turn, call `advanceStage('graduate')`, inspect `ivory_save_auto`, create a fresh Pinia store, and continue. Assert:
+Start a game, advance to the first turn, create an autosave checkpoint, call
+`advanceStage('graduate')`, then explicitly call `saveToSlot('scene-regression')`. Inspect
+`ivory_save_scene-regression`, create a fresh Pinia store, load that slot, and continue. Assert:
 
 ```ts
 expect(saved.state.sceneId).toBe('grad_intro')
@@ -245,13 +247,18 @@ expect(loaded.currentSceneId).toBe('grad_intro')
 expect(loaded.currentLine?.text).toContain('毕业论文')
 ```
 
+Also assert that `advanceStage()` does not overwrite `ivory_save_auto` while the graduate intro
+is still playing. After the intro is fully resolved and the store returns to `turn`, assert that
+the autosave is updated at that stable checkpoint.
+
 Also test loading a V1 fixture with no `sceneIndex`; expected migration result is `sceneIndex: 0`.
 
 - [ ] **Step 2: Run and observe the reproduced failure**
 
 Run: `npm.cmd run test:run -- tests/stores/gameStore.test.ts tests/engine/saveSystem.test.ts`
 
-Expected: saved scene is `title`, proving the dual-source bug.
+Expected: the explicit scene save still records `title`, proving the dual-source cursor bug; the
+automatic-save timing assertion also fails because `advanceStage()` currently writes mid-scene.
 
 - [ ] **Step 3: Move the cursor into `GameStateData`**
 
