@@ -7,6 +7,7 @@
 } from './types'
 import { evalCondition } from './conditions'
 import { STAT_LABELS } from './state'
+import { systemRandom, type RandomSource } from './random'
 import {
   advanceProject,
   downgradeAuthor,
@@ -29,7 +30,8 @@ export interface TurnResult {
 export function useAction(
   state: GameStateData,
   data: GameData,
-  type: ActionType
+  type: ActionType,
+  rng: RandomSource = systemRandom
 ): TurnResult {
   const logs: string[] = []
   const result: TurnResult = { logs, quarterEnded: false, stageComplete: false }
@@ -87,7 +89,7 @@ export function useAction(
   }
 
   // 随机事件掷骰
-  const ev = rollEvent(state, data)
+  const ev = rollEvent(state, data, rng)
   if (ev) {
     result.eventSceneId = ev.sceneId
     state.eventHistory.push(ev.id)
@@ -161,15 +163,15 @@ export function applyEventActions(
 }
 
 /** 从事件池中掷骰出一个事件 */
-function rollEvent(state: GameStateData, data: GameData): RandomEventDef | null {
+function rollEvent(state: GameStateData, data: GameData, rng: RandomSource): RandomEventDef | null {
   const candidates = Object.values(data.events).filter((ev) => {
     if (!isEventEligible(state, ev)) return false
-    if (ev.trigger.chance !== undefined && Math.random() > ev.trigger.chance) return false
+    if (ev.trigger.chance !== undefined && rng() > ev.trigger.chance) return false
     return true
   })
   if (candidates.length === 0) return null
   const totalWeight = candidates.reduce((s, e) => s + (e.weight ?? 1), 0)
-  let r = Math.random() * totalWeight
+  let r = rng() * totalWeight
   for (const ev of candidates) {
     r -= ev.weight ?? 1
     if (r <= 0) return ev
