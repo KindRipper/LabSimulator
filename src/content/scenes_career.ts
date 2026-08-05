@@ -230,7 +230,7 @@ export const careerScenes: Record<string, Scene> = {
     id: 'phd_settle',
     bg: 'night_campus',
     nodes: [
-      { type: 'line', line: { text: '第二十季度,五年之期已到。你的博士生涯,迎来了终审。' } },
+      { type: 'line', line: { text: '最低五年期限已过。达到毕业条件的这个季度,你的博士生涯迎来了终审。' } },
       { type: 'branch', condition: 'flag:stageFailed', then: 'phd_settle_drop', otherwise: 'phd_settle_check' }
     ]
   },
@@ -264,7 +264,7 @@ export const careerScenes: Record<string, Scene> = {
     bg: 'night_campus',
     nodes: [
       { type: 'line', line: { text: '「恭喜,Dr.。」导师握住你的手,你看见他眼角的皱纹。' } },
-      { type: 'line', line: { text: '五年的青春,换来一个响亮的称呼。值了。' } },
+      { type: 'line', line: { text: '这些年的青春,换来一个响亮的称呼。值了。' } },
       { type: 'end', ending: 'mini_phd_pass' }
     ]
   },

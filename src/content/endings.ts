@@ -6,27 +6,27 @@ export const miniEndings: Record<string, MiniEnding> = {
     id: 'mini_ug_promising',
     stage: 'undergrad',
     title: '「保研种子」',
-    description: '像样的论文与亮眼的成果,让导师记住了你。本科结束,你拿到了保研的入场券。',
+    description: '像样的论文与亮眼的成果,让导师记住了你。带着保研的入场券,你进入了本科毕业年。',
     nextStage: 'graduate'
   },
   mini_ug_ordinary: {
     id: 'mini_ug_ordinary',
     stage: 'undergrad',
     title: '「考研路上」',
-    description: '你按部就班地结束了本科。不算出彩,但考研教室的灯光,会记得你的努力。',
+    description: '前三年的科研训练按部就班。不算出彩,但你带着积累进入了本科毕业年。',
     nextStage: 'graduate'
   },
   mini_ug_work: {
     id: 'mini_ug_work',
     stage: 'undergrad',
     title: '「转身离场」',
-    description: '没有论文的四年,你收拾行囊,走向了实验室之外的世界。象牙塔的灯,对你熄灭了。'
+    description: '前三年没有留下论文,你离开课题组,把时间转向实习与就业准备。科研路线在这里结束。'
   },
   mini_ug_fail: {
     id: 'mini_ug_fail',
     stage: 'undergrad',
-    title: '「延毕警告」',
-    description: '毕业典礼上,别人拿到了学位证。你拿到的,是一张延毕通知单。'
+    title: '「重新规划」',
+    description: '前三年的课题没能按期结项。你离开课题组,重新规划毕业年与之后的方向。'
   },
 
   // ---------- 本科毕业过渡 ----------
@@ -92,7 +92,7 @@ export const miniEndings: Record<string, MiniEnding> = {
     id: 'mini_phd_drop',
     stage: 'phd',
     title: '「退学」',
-    description: '五年的头发,换不来一篇论文。你提交了退学申请,走出了校门。'
+    description: '七年的头发,换不来一篇论文。你提交了退学申请,走出了校门。'
   },
 
   // ---------- 博士后 ----------

@@ -1,5 +1,7 @@
+import { readFileSync } from 'node:fs'
 import { describe, expect, it } from 'vitest'
 import { characters } from '../../src/content/characters'
+import { miniEndings } from '../../src/content/endings'
 import { scenes } from '../../src/content/scenes'
 import { careerScenes } from '../../src/content/scenes_career'
 import { careerScenes2 } from '../../src/content/scenes_career2'
@@ -9,12 +11,22 @@ import { getStageStatus } from '../../src/engine/stageEngine'
 import type { GameStateData, PaperRecord, Scene } from '../../src/engine/types'
 
 const allScenes: Record<string, Scene> = { ...scenes, ...careerScenes, ...careerScenes2 }
+const canonicalTimeline = readFileSync(
+  new URL('../../docs/CONTENT_TIMELINE.md', import.meta.url),
+  'utf8'
+)
 
 function dialogueText(sceneIds = Object.keys(allScenes)): string {
   return sceneIds
     .flatMap((sceneId) => allScenes[sceneId].nodes)
     .filter((node) => node.type === 'line')
     .map((node) => node.line.text)
+    .join('\n')
+}
+
+function miniEndingText(endingIds = Object.keys(miniEndings)): string {
+  return endingIds
+    .map((endingId) => `${miniEndings[endingId].title}\n${miniEndings[endingId].description}`)
     .join('\n')
 }
 
@@ -38,6 +50,23 @@ function phdState(quarter: number, paperCount: number): GameStateData {
 }
 
 describe('canonical academic timeline', () => {
+  it('documents the exact canonical meaning, duration, and focus for all eight stages', () => {
+    const canonicalRows = canonicalTimeline
+      .split(/\r?\n/)
+      .filter((line) => /^\| (undergrad|graduate|master|phd|postdoc|lecturer|associate|professor) \|/.test(line))
+
+    expect(canonicalRows).toEqual([
+      '| undergrad | 本科前三年 | 12 quarters | 入组、基础训练、方向选择 |',
+      '| graduate | 本科第四年 | 4 quarters | 毕业设计、升学或退出 |',
+      '| master | 硕士 | 8–12 quarters | 独立子课题、首次正式投稿 |',
+      '| phd | 博士 | 20–28 quarters | 原创课题、合作竞争、毕业压力 |',
+      '| postdoc | 博士后 | 4–8 quarters | 独立方向、基金和教职选择 |',
+      '| lecturer | 讲师 | 8–12 quarters | 教学科研冲突、非升即走 |',
+      '| associate | 副教授 | 12–20 quarters | 团队、基金、正高评审 |',
+      '| professor | 教授/PI | 16–40 quarters | 学术传承、伦理、最终影响 |'
+    ])
+  })
+
   it('keeps all eight stages in canonical order with their exact quarter boundaries', () => {
     expect(
       Object.values(stages)
@@ -55,18 +84,26 @@ describe('canonical academic timeline', () => {
     ])
   })
 
-  it('reserves five-year PhD settlement for quarter 20 and forced seven-year settlement for quarter 28', () => {
+  it('allows truthful normal PhD settlement throughout quarters 20–27 and forces settlement at quarter 28', () => {
     expect(getStageStatus(phdState(19, 2), stages.phd)).toBe('in_progress')
-    expect(getStageStatus(phdState(20, 2), stages.phd)).toBe('eligible')
+
+    for (let quarter = 20; quarter <= 27; quarter += 1) {
+      expect(getStageStatus(phdState(quarter, 2), stages.phd), `quarter ${quarter}`).toBe('eligible')
+    }
+
     expect(getStageStatus(phdState(27, 0), stages.phd)).toBe('in_progress')
     expect(getStageStatus(phdState(28, 0), stages.phd)).toBe('failed')
     const normalSettlement = dialogueText(['phd_settle', 'phd_settle_pass'])
     const forcedSettlement = dialogueText(['phd_settle_drop'])
 
-    expect(normalSettlement).toContain('第二十季度')
-    expect(normalSettlement).toContain('五年')
+    expect(normalSettlement).toContain('最低五年期限已过')
+    expect(normalSettlement).toContain('达到毕业条件的这个季度')
+    expect(normalSettlement).toContain('这些年的青春')
+    expect(normalSettlement).not.toMatch(/第二十季度|五年的青春/)
     expect(forcedSettlement).toContain('第二十八季度')
     expect(forcedSettlement).toContain('第七年')
+    expect(miniEndings.mini_phd_drop.description).toContain('七年')
+    expect(miniEndings.mini_phd_drop.description).not.toContain('五年')
   })
 })
 
@@ -107,7 +144,7 @@ describe('canonical character bible', () => {
 
 describe('copy consistency', () => {
   it('never refers to the mentor as 林教授', () => {
-    expect(dialogueText()).not.toContain('林教授')
+    expect(`${dialogueText()}\n${miniEndingText()}`).not.toContain('林教授')
   })
 
   it('ends the first three undergraduate years before the graduate-year stage', () => {
@@ -119,7 +156,13 @@ describe('copy consistency', () => {
       'settle_work',
       'settle_fail'
     ]
-    const undergradSettlement = dialogueText(undergradSettlementIds)
+    const undergraduateEndingIds = [
+      'mini_ug_promising',
+      'mini_ug_ordinary',
+      'mini_ug_work',
+      'mini_ug_fail'
+    ]
+    const undergradSettlement = `${dialogueText(undergradSettlementIds)}\n${miniEndingText(undergraduateEndingIds)}`
     const graduateSettlement = dialogueText([
       'grad_intro',
       'grad_settle',
@@ -132,6 +175,22 @@ describe('copy consistency', () => {
       line: { text: '前三年的科研探索告一段落，毕业年即将开始。' }
     })
     expect(undergradSettlement).not.toMatch(/本科阶段.*结束|回顾这四年|完成了毕业要求|四年过去|毕业典礼|学位证|延毕/)
+    expect(undergradSettlement).not.toMatch(/本科结束|结束了本科|没有论文的四年/)
+    expect(miniEndings.mini_ug_promising.description).toContain('进入了本科毕业年')
+    expect(miniEndings.mini_ug_ordinary.description).toContain('进入了本科毕业年')
+    expect(miniEndings.mini_ug_work.description).toMatch(/离开课题组|实习|就业/)
+    expect(miniEndings.mini_ug_fail.description).toMatch(/离开课题组|重新规划/)
+    expect(
+      undergraduateEndingIds.map((endingId) => ({
+        id: miniEndings[endingId].id,
+        nextStage: miniEndings[endingId].nextStage
+      }))
+    ).toEqual([
+      { id: 'mini_ug_promising', nextStage: 'graduate' },
+      { id: 'mini_ug_ordinary', nextStage: 'graduate' },
+      { id: 'mini_ug_work', nextStage: undefined },
+      { id: 'mini_ug_fail', nextStage: undefined }
+    ])
     expect(graduateSettlement).toContain('本科最后一年')
     expect(graduateSettlement).toContain('毕业论文')
     expect(graduateSettlement).toContain('学士帽')
