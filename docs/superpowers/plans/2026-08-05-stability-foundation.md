@@ -69,6 +69,8 @@ describe('game test context', () => {
 })
 ```
 
+Create `tests/helpers/gameTestContext.ts` with temporary test-only stubs that throw `new Error('not implemented')`. This resolves the import while keeping the behavior deliberately red; do not add production code in this step.
+
 - [ ] **Step 2: Add Vitest and verify the test initially fails**
 
 Run: `npm.cmd install --save-dev vitest@^3.2.4`
@@ -82,7 +84,7 @@ Add scripts:
 
 Run: `npm.cmd run test:run -- tests/helpers/harness.test.ts`
 
-Expected: FAIL because `gameTestContext.ts` does not exist.
+Expected: FAIL at the first helper call with `not implemented`, proving the test executes and is red for the intended missing behavior rather than an import/configuration error.
 
 - [ ] **Step 3: Implement the helper module**
 
