@@ -103,7 +103,7 @@ export const scenes: Record<string, Scene> = {
         type: 'line',
         line: {
           speaker: 'senior',
-          text: '你就是林教授新看中的那个新生?跟我来,导师想见你。'
+          text: '你就是陈教授新看中的那个新生?跟我来,导师想见你。'
         }
       },
       {
@@ -228,7 +228,7 @@ export const scenes: Record<string, Scene> = {
     id: 'ch1_settle',
     bg: 'night_campus',
     nodes: [
-      { type: 'line', line: { text: '时光飞逝。本科阶段,即将结束。' } },
+      { type: 'line', line: { text: '前三年的科研探索告一段落，毕业年即将开始。' } },
       { type: 'branch', condition: 'flag:stageFailed', then: 'settle_fail', otherwise: 'settle_check' }
     ]
   },
@@ -237,7 +237,7 @@ export const scenes: Record<string, Scene> = {
     id: 'settle_check',
     bg: 'night_campus',
     nodes: [
-      { type: 'line', line: { text: '回顾这四年,你交出了一份答卷。' } },
+      { type: 'line', line: { text: '回顾前三年,你交出了一份科研答卷。' } },
       { type: 'branch', condition: 'stage:papers>=2 || stage:bestJournal==A', then: 'settle_good', otherwise: 'settle_check2' }
     ]
   },
@@ -264,7 +264,7 @@ export const scenes: Record<string, Scene> = {
     id: 'settle_mid',
     bg: 'night_campus',
     nodes: [
-      { type: 'line', line: { text: '你勉强完成了毕业要求,论文算不上惊艳,但也留下了名字。' } },
+      { type: 'line', line: { text: '你勉强完成了前三年的科研训练,论文算不上惊艳,但也留下了名字。' } },
       { type: 'line', line: { text: '离理想还差一点,但路还长。考研的教室里,你的座位亮了很久。' } },
       { type: 'end', ending: 'mini_ug_ordinary' }
     ]
@@ -274,7 +274,7 @@ export const scenes: Record<string, Scene> = {
     id: 'settle_work',
     bg: 'night_campus',
     nodes: [
-      { type: 'line', line: { text: '四年过去,你的简历上没有论文,只有一摞社团和实习的经历。' } },
+      { type: 'line', line: { text: '三年过去,你的科研履历上没有论文,只有一摞社团和实习的经历。' } },
       { type: 'line', line: { text: '「科研不适合我。」你递出了简历,走向另一条路。' } },
       { type: 'end', ending: 'mini_ug_work' }
     ]
@@ -285,7 +285,7 @@ export const scenes: Record<string, Scene> = {
     bg: 'night_campus',
     nodes: [
       { type: 'line', line: { text: '论文的 deadline 一拖再拖,导师的电话一个比一个急。' } },
-      { type: 'line', line: { text: '毕业典礼上,别人拿到了学位证。你拿到的,是一张延毕通知单。' } },
+      { type: 'line', line: { text: '阶段结项时,别人交出了完整成果。你拿到的,是一张项目延期通知单。' } },
       { type: 'end', ending: 'mini_ug_fail' }
     ]
   },
