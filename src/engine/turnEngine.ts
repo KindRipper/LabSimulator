@@ -10,6 +10,7 @@ import { getStageMetrics } from './stageEngine'
 import { STAT_LABELS } from './state'
 import { systemRandom, type RandomSource } from './random'
 import {
+  EVENT_CHANCE_PER_ACTION,
   REST_RECOVERY,
   SOCIAL_NETWORK_GAIN,
   STUDY_RESEARCH_GAIN,
@@ -98,7 +99,7 @@ export function useAction(
   }
 
   // 随机事件掷骰
-  const ev = rollEvent(state, data, rng)
+  const ev = scheduleEvent(state, data, rng)
   if (ev) {
     result.eventSceneId = ev.sceneId
     state.eventHistory.push(ev.id)
@@ -166,21 +167,28 @@ export function applyEventActions(
   return logs
 }
 
-/** 从事件池中掷骰出一个事件 */
-function rollEvent(state: GameStateData, data: GameData, rng: RandomSource): RandomEventDef | null {
-  const candidates = Object.values(data.events).filter((ev) => {
-    if (!isEventEligible(state, ev)) return false
-    if (ev.trigger.chance !== undefined && rng() > ev.trigger.chance) return false
-    return true
-  })
-  if (candidates.length === 0) return null
+/** 以一次全局概率掷骰，从合格事件池中按权重选出本季度唯一事件。 */
+export function scheduleEvent(
+  state: GameStateData,
+  data: GameData,
+  rng: RandomSource
+): RandomEventDef | null {
+  const candidates = Object.values(data.events).filter((event) => isEventEligible(state, event))
+  if (candidates.length === 0 || state.eventTriggeredQuarter === state.quarter) return null
+  if (rng() >= EVENT_CHANCE_PER_ACTION) return null
+
   const totalWeight = candidates.reduce((s, e) => s + (e.weight ?? 1), 0)
   let r = rng() * totalWeight
+  let selected = candidates[0]
   for (const ev of candidates) {
     r -= ev.weight ?? 1
-    if (r <= 0) return ev
+    if (r <= 0) {
+      selected = ev
+      break
+    }
   }
-  return candidates[0]
+  state.eventTriggeredQuarter = state.quarter
+  return selected
 }
 
 /** 不含随机概率的事件先决条件，便于内容校验和确定性测试。 */

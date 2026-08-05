@@ -112,7 +112,7 @@ describe('deterministic full journey', () => {
 
         store.doAction(
           action,
-          completesSubmission ? sequenceRng([0], 0.99) : suppressEvents
+          completesSubmission ? sequenceRng([0, 0.99], 0.99) : suppressEvents
         )
 
         if (store.stateData.phase !== 'turn') {

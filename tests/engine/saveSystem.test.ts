@@ -166,6 +166,18 @@ describe('save migration', () => {
     expect(hydrated?.state.projects[0]).not.toBe(input.state.projects[0])
   })
 
+  it('defaults a pre-scheduler V2 cooldown to null without mutating input', () => {
+    const input = v2Save()
+    const before = structuredClone(input)
+
+    const hydrated = saveSystem.hydrateSave(input, getContent())
+
+    expect(hydrated?.state.eventTriggeredQuarter).toBeNull()
+    expect(input).toEqual(before)
+    expect(hydrated).not.toBe(input)
+    expect(hydrated?.state).not.toBe(input.state)
+  })
+
   it('moves only pre-review V2 publish cursors to an immediate review boundary', () => {
     const legacyProject = {
       ...legacyState().projects[0],
@@ -250,7 +262,10 @@ describe('save migration', () => {
     v2Save({
       pendingEventActions: [{ op: 'modifyStat', stat: 'unknown', delta: 1 }]
     }, 'invalid-pending-event'),
-    v2Save({ pendingQuarterStory: 42 }, 'invalid-pending-story')
+    v2Save({ pendingQuarterStory: 42 }, 'invalid-pending-story'),
+    v2Save({ eventTriggeredQuarter: '1' }, 'invalid-event-quarter-type'),
+    v2Save({ eventTriggeredQuarter: 0 }, 'invalid-event-quarter-range'),
+    v2Save({ eventTriggeredQuarter: 1.5 }, 'invalid-event-quarter-integer')
   ])('rejects corrupt save payload %#', (input) => {
     expect((saveSystem as SaveSystemWithMigration).migrateSave).toBeTypeOf('function')
     expect(migrate(input)).toBeNull()

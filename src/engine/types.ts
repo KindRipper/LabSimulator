@@ -194,8 +194,6 @@ export interface PaperRecord {
 /** 随机事件触发条件 */
 export interface EventTrigger {
   stage?: StageId
-  /** 每次行动后触发概率 0-1 */
-  chance?: number
   conditions?: ConditionExpr[]
 }
 
@@ -212,7 +210,7 @@ export type EventAction =
 /** 随机事件定义 */
 export interface RandomEventDef {
   id: string
-  /** 触发权重(与 chance 配合,chance 决定先决概率) */
+  /** 通过全局事件概率后，在合格事件池中的选择权重 */
   weight?: number
   /** 仅触发一次 */
   once?: boolean
@@ -246,6 +244,8 @@ export interface GameStateData {
   papers: PaperRecord[]
   /** 已触发过的 once 事件 */
   eventHistory: string[]
+  /** 最近触发随机事件的阶段内季度 */
+  eventTriggeredQuarter: number | null
   /** 事件场景结束后待应用的动作 */
   pendingEventActions: EventAction[] | null
   /** 组会结束后待播放的季度剧情 */

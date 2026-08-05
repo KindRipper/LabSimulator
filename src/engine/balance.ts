@@ -6,6 +6,7 @@ export const REST_RECOVERY = 10
 export const WORK_INCOME = 12
 export const EXPERIMENT_MONEY_COST = { low: 1, medium: 2, high: 4 } as const
 export const STUDY_INSIGHT_BONUS = 0.15
+export const EVENT_CHANCE_PER_ACTION = 0.12
 
 export const STUDY_RESEARCH_GAIN = 2
 export const SOCIAL_NETWORK_GAIN = 2

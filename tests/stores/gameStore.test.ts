@@ -173,7 +173,7 @@ describe('game store save checkpoints', () => {
     store.stateData.actionsLeft = 1
 
     let rngCalls = 0
-    const fixedRng = sequenceRng([0.99, 0.99, 0.99, 0, 0.99, 0.99, 0])
+    const fixedRng = sequenceRng([0.119, 0.7])
     const trackedRng = () => {
       rngCalls += 1
       return fixedRng()
@@ -181,7 +181,7 @@ describe('game store save checkpoints', () => {
 
     store.doAction('study', trackedRng)
 
-    expect(rngCalls).toBeGreaterThan(0)
+    expect(rngCalls).toBe(2)
     expect(store.stateData.phase).toBe('scene')
     expect(store.currentSceneId).toBe('ev_funding_cut_scene')
     expect(store.stateData.eventHistory).toEqual(['ev_funding_cut'])
@@ -220,7 +220,7 @@ describe('game store save checkpoints', () => {
 
     store.doAction(
       'submit',
-      sequenceRng([0.99, 0.99, 0.99, 0, 0.99, 0.99, 0])
+      sequenceRng([0.119, 0.7])
     )
 
     expect(store.currentSceneId).toBe('ev_funding_cut_scene')
@@ -248,7 +248,7 @@ describe('game store save checkpoints', () => {
 
     store.doAction(
       'submit',
-      sequenceRng([0.99, 0.99, 0.99, 0, 0.99, 0.99, 0])
+      sequenceRng([0.119, 0.7])
     )
     expect(store.currentSceneId).toBe('ev_funding_cut_scene')
     vi.advanceTimersByTime(5_000)

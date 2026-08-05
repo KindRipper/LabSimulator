@@ -148,6 +148,7 @@ export const useGameStore = defineStore('game', () => {
     s.stage = def.id
     s.quarter = 1
     s.actionsLeft = s.actionPoints
+    s.eventTriggeredQuarter = null
     // 跨阶段课题作废(毕业/晋升后不再继续旧课题),成果与数值保留
     s.projects = []
     s.pendingEventActions = null

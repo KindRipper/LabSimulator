@@ -47,7 +47,7 @@ function eventfulData(def: ProjectDef = project): GameData {
   const data = gameData(def)
   data.events.blocked_action_event = {
     id: 'blocked_action_event',
-    trigger: { chance: 1 },
+    trigger: {},
     actions: []
   }
   return data

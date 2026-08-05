@@ -104,6 +104,9 @@ export function migrateSave(input: unknown): SaveData | null {
   if (!(state.projects as unknown[]).every(isProjectState)) return null
   if (!(state.papers as unknown[]).every(isPaperRecord)) return null
   if (!(state.eventHistory as unknown[]).every((item) => typeof item === 'string')) return null
+  if (state.eventTriggeredQuarter === undefined) state.eventTriggeredQuarter = null
+  if (state.eventTriggeredQuarter !== null
+    && !isIntegerInRange(state.eventTriggeredQuarter, 1, MAX_QUARTER)) return null
   if (state.pendingEventActions === undefined) state.pendingEventActions = null
   if (state.pendingEventActions !== null) {
     if (!Array.isArray(state.pendingEventActions)) return null

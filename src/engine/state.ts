@@ -57,6 +57,7 @@ export function createInitialState(): GameStateData {
     projects: [],
     papers: [],
     eventHistory: [],
+    eventTriggeredQuarter: null,
     pendingEventActions: null,
     pendingQuarterStory: null
   }
