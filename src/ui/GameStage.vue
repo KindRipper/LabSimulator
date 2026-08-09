@@ -6,12 +6,13 @@ import DialogueBox from './DialogueBox.vue'
 import ChoicePanel from './ChoicePanel.vue'
 import StatsPanel from './StatsPanel.vue'
 import CharacterSprite from './CharacterSprite.vue'
+import { assetUrl } from '../utils/assetUrl'
 
 const store = useGameStore()
 
 const sceneBg = computed(() => getContent().scenes[store.currentSceneId]?.bg ?? 'lab_room')
 const bgFailed = ref(false)
-const bgUrl = computed(() => `/assets/images/backgrounds/${sceneBg.value}.png`)
+const bgUrl = computed(() => assetUrl(`assets/images/backgrounds/${sceneBg.value}.png`))
 watch(sceneBg, () => (bgFailed.value = false))
 
 /** 当前说话人(用于显示立绘) */
@@ -36,7 +37,7 @@ watch(currentCg, () => (cgFailed.value = false))
     </div>
 
     <div v-if="currentCg && !cgFailed" class="cg-overlay">
-      <img :src="`/assets/images/cg/${currentCg}.png`" class="cg-img" alt="" @error="cgFailed = true" />
+      <img :src="assetUrl(`assets/images/cg/${currentCg}.png`)" class="cg-img" alt="" @error="cgFailed = true" />
     </div>
 
     <CharacterSprite

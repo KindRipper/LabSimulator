@@ -4,6 +4,7 @@ import { useGameStore } from '../stores/game'
 import { GAME_META } from '../content/meta'
 import { hasAutosave } from '../engine/saveSystem'
 import SaveMenu from './SaveMenu.vue'
+import { assetUrl } from '../utils/assetUrl'
 
 const store = useGameStore()
 const showLoadMenu = ref(false)
@@ -27,7 +28,7 @@ function onLoadMenuClose() {
     <div class="bg bg-title">
       <img
         v-if="!bgFailed"
-        :src="'/assets/images/backgrounds/title.png'"
+        :src="assetUrl('assets/images/backgrounds/title.png')"
         class="bg-img"
         alt=""
         @error="bgFailed = true"

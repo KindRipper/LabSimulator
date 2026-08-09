@@ -1,5 +1,6 @@
 ﻿<script setup lang="ts">
 import { computed, ref, watch } from 'vue'
+import { assetUrl } from '../utils/assetUrl'
 
 const props = defineProps<{
   characterId: string
@@ -10,8 +11,8 @@ const failed = ref(false)
 
 const url = computed(() =>
   props.face
-    ? `/assets/images/characters/${props.characterId}_${props.face}.png`
-    : `/assets/images/characters/${props.characterId}.png`
+    ? assetUrl(`assets/images/characters/${props.characterId}_${props.face}.png`)
+    : assetUrl(`assets/images/characters/${props.characterId}.png`)
 )
 
 watch(

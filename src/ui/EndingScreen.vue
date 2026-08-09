@@ -2,6 +2,7 @@
 import { computed, ref } from 'vue'
 import { useGameStore } from '../stores/game'
 import { getContent } from '../content'
+import { assetUrl } from '../utils/assetUrl'
 
 const store = useGameStore()
 const bgFailed = ref(false)
@@ -34,7 +35,7 @@ const isFinal = computed(() => {
     <div class="bg bg-night_campus">
       <img
         v-if="!bgFailed"
-        :src="'/assets/images/backgrounds/night_campus.png'"
+        :src="assetUrl('assets/images/backgrounds/night_campus.png')"
         class="bg-img"
         alt=""
         @error="bgFailed = true"

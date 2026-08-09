@@ -2,6 +2,7 @@
 import { computed, ref, watch } from 'vue'
 import { useGameStore } from '../stores/game'
 import { getContent } from '../content'
+import { assetUrl } from '../utils/assetUrl'
 
 const store = useGameStore()
 
@@ -23,7 +24,7 @@ const avatarHue = computed(() => {
 const avatarFailed = ref(false)
 const avatarUrl = computed(() => {
   const id = store.currentLine?.speaker ?? ''
-  return `/assets/images/characters/${id}.png`
+  return assetUrl(`assets/images/characters/${id}.png`)
 })
 watch(
   () => store.currentLine?.speaker,
