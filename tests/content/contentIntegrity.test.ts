@@ -73,4 +73,25 @@ describe('bundled content integrity', () => {
   it('passes the canonical content validator without warnings', () => {
     expect(validateContent(data)).toEqual([])
   })
+
+  it('reports content flags that are written but never read', () => {
+    const fixture = structuredClone(data)
+    fixture.scenes.flag_probe = {
+      id: 'flag_probe',
+      nodes: [
+        {
+          type: 'choice',
+          choices: [
+            {
+              text: '留下一个没有后续的决定',
+              effects: { flags: { orphaned_choice: true } },
+              goto: 'end'
+            }
+          ]
+        }
+      ]
+    }
+
+    expect(validateContent(fixture)).toContain('flag orphaned_choice is written but never read')
+  })
 })

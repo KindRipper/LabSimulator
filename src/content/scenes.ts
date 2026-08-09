@@ -1,7 +1,31 @@
 ﻿import type { Scene } from '../engine/types'
 
+type MilestoneChoice = {
+  text: string
+  effects: NonNullable<import('../engine/types').Choice['effects']>
+}
+
+function milestone(
+  id: string,
+  bg: string,
+  lines: import('../engine/types').DialogueLine[],
+  choices: MilestoneChoice[]
+): Scene {
+  return {
+    id,
+    bg,
+    nodes: [
+      ...lines.map((line) => ({ type: 'line' as const, line })),
+      {
+        type: 'choice',
+        choices: choices.map((choice) => ({ ...choice, goto: 'milestone_done' }))
+      }
+    ]
+  }
+}
+
 export const scenes: Record<string, Scene> = {
-  // ---------- 季度组会(每季度必播) ----------
+  // ---------- 通用季度组会(无里程碑时播放) ----------
 
   meeting: {
     id: 'meeting',
@@ -140,7 +164,7 @@ export const scenes: Record<string, Scene> = {
         choices: [
           {
             text: '我想做出一番成就',
-            effects: { stats: { research: 3, mental: 2 }, flags: { motivated: true } },
+            effects: { stats: { research: 3, mental: 2 } },
             goto: 'ch1_resolve'
           },
           {
@@ -292,40 +316,18 @@ export const scenes: Record<string, Scene> = {
 
   // ---------- 季度剧情 ----------
 
-  undergrad_q_2: {
-    id: 'undergrad_q_2',
-    bg: 'lab_room',
-    nodes: [
-      { type: 'line', line: { text: '新的季度开始。组会的惯例是:每个人汇报上周进展。' } },
-      {
-        type: 'line',
-        line: {
-          speaker: 'mentor',
-          text: '来,新同学先来。说说你的实验做到哪一步了?'
-        }
-      },
-      {
-        type: 'choice',
-        choices: [
-          {
-            text: '拿出准备好的数据,讲得头头是道',
-            effects: { stats: { research: 2, network: 1 } },
-            goto: 'sem2_done'
-          },
-          {
-            text: '支支吾吾,被问住了',
-            effects: { stats: { mental: -3 } },
-            goto: 'sem2_done'
-          },
-          {
-            text: '「我主要是来学习的,先听听大家的」',
-            effects: { stats: { network: 2 } },
-            goto: 'sem2_done'
-          }
-        ]
-      }
+  undergrad_q_2: milestone(
+    'undergrad_q_2',
+    'lab_room',
+    [
+      { text: '林师姐把分光仪的校准片放到你手里。第一次独立上机,每个旋钮都像一道考题。' },
+      { speaker: 'senior', text: '仪器会记住每一次马虎。你想先学哪一步?' }
+    ],
+    [
+      { text: '逐项核对标准样,把误差来源记进实验本', effects: { stats: { research: 3 } } },
+      { text: '请师姐完整演示一遍,边看边追问操作理由', effects: { stats: { research: 2, network: 1 } } }
     ]
-  },
+  ),
 
   sem2_done: {
     id: 'sem2_done',
@@ -343,8 +345,8 @@ export const scenes: Record<string, Scene> = {
     ]
   },
 
-  undergrad_q_3: {
-    id: 'undergrad_q_3',
+  undergraduate_grant_memory: {
+    id: 'undergraduate_grant_memory',
     bg: 'campus_path',
     nodes: [
       { type: 'line', line: { text: '期中。学院下发「大学生创新项目」申报通知,导师转发了链接给你。' } },
@@ -360,7 +362,7 @@ export const scenes: Record<string, Scene> = {
         choices: [
           {
             text: '拼一把,通宵写申报书',
-            effects: { stats: { mental: -4 }, flags: { grantApplied: true } },
+            effects: { stats: { mental: -4 } },
             goto: 'sem3_grant'
           },
           {
@@ -401,8 +403,8 @@ export const scenes: Record<string, Scene> = {
     ]
   },
 
-  undergrad_q_4: {
-    id: 'undergrad_q_4',
+  undergraduate_first_year_memory: {
+    id: 'undergraduate_first_year_memory',
     bg: 'campus_path',
     nodes: [
       { type: 'line', line: { text: '第一学年,快结束了。你终于不再是实验室里最嫩的新人。' } },
@@ -418,8 +420,8 @@ export const scenes: Record<string, Scene> = {
     ]
   },
 
-  undergrad_q_5: {
-    id: 'undergrad_q_5',
+  undergraduate_second_year_memory: {
+    id: 'undergraduate_second_year_memory',
     bg: 'campus_path',
     nodes: [
       { type: 'line', line: { text: '第二年。身边的同学开始讨论考研、考公、找工作。' } },
@@ -435,25 +437,21 @@ export const scenes: Record<string, Scene> = {
     ]
   },
 
-  undergrad_q_6: {
-    id: 'undergrad_q_6',
-    bg: 'campus_path',
-    nodes: [
-      { type: 'line', line: { text: '第二年,过半了。实验台上你的样品瓶,已经攒了满满一抽屉。' } },
-      {
-        type: 'line',
-        line: {
-          speaker: 'mentor',
-          text: '你这季度的数据不错。再攒一点,就能凑一篇像样的论文了。'
-        }
-      },
-      { type: 'line', line: { text: '第 6 季度,开始了。' } },
-      { type: 'end' }
+  undergrad_q_6: milestone(
+    'undergrad_q_6',
+    'lab_room',
+    [
+      { text: '一批关键样品只剩最后两支,林师姐也在等这组数据。谁先用,谁就能赶上投稿窗口。' },
+      { speaker: 'senior', text: '你来定吧。一起排计划,还是各抢各的时间?' }
+    ],
+    [
+      { text: '共享排程和原始记录,把两人的实验合成一套', effects: { stats: { network: 3, research: 1 } } },
+      { text: '承担夜间时段,用自己的结果证明独立能力', effects: { stats: { research: 3, reputation: 1 } } }
     ]
-  },
+  ),
 
-  undergrad_q_7: {
-    id: 'undergrad_q_7',
+  undergraduate_third_year_memory: {
+    id: 'undergraduate_third_year_memory',
     bg: 'campus_path',
     nodes: [
       { type: 'line', line: { text: '大三。保研、考研的话题开始在宿舍夜谈里变热。' } },
@@ -469,8 +467,8 @@ export const scenes: Record<string, Scene> = {
     ]
   },
 
-  undergrad_q_8: {
-    id: 'undergrad_q_8',
+  undergraduate_midyear_memory: {
+    id: 'undergraduate_midyear_memory',
     bg: 'campus_path',
     nodes: [
       { type: 'line', line: { text: '大三,过半。实验室门口有人在拍毕业照——那是上一届的学长。' } },
@@ -480,8 +478,8 @@ export const scenes: Record<string, Scene> = {
     ]
   },
 
-  undergrad_q_13: {
-    id: 'undergrad_q_13',
+  undergraduate_career_memory: {
+    id: 'undergraduate_career_memory',
     bg: 'campus_path',
     nodes: [
       { type: 'line', line: { text: '大四了。秋招的宣讲会挤满了人,保研名单也在辅导员桌上躺着。' } },
@@ -497,8 +495,8 @@ export const scenes: Record<string, Scene> = {
     ]
   },
 
-  undergrad_q_16: {
-    id: 'undergrad_q_16',
+  undergraduate_graduation_memory: {
+    id: 'undergraduate_graduation_memory',
     bg: 'night_campus',
     nodes: [
       { type: 'line', line: { text: '最后一个季度。宿舍楼下的毕业横幅,已经挂起来了。' } },
@@ -512,6 +510,37 @@ export const scenes: Record<string, Scene> = {
       { type: 'line', line: { text: '最后的冲刺。第 16 季度,开始了。' } },
       { type: 'end' }
     ]
+  },
+
+  undergrad_q_10: milestone(
+    'undergrad_q_10',
+    'night_campus',
+    [
+      { text: '家里打来电话时,你正在重跑第三次失败的稳定性实验。母亲问你是不是又没好好吃饭。' },
+      { speaker: 'mentor', text: '科研不是拿身体换数据。今晚这批样品,你准备怎么处理?' }
+    ],
+    [
+      { text: '写清交接单请同组同学照看,回宿舍吃顿热饭', effects: { stats: { network: 2, research: 1, mental: 3 } } },
+      { text: '完成最关键的对照后停机,给家里回一个长电话', effects: { stats: { research: 2, reputation: 1, mental: 2 } } }
+    ]
+  ),
+
+  undergrad_q_12: milestone(
+    'undergrad_q_12',
+    'campus_path',
+    [
+      { text: '学院开放本科生创新答辩。三年前只会洗烧杯的你,如今要独自解释一整套稳定性方法。' },
+      { speaker: 'mentor', text: '答辩不是背结果。让他们看见,这套方法为什么属于你。' }
+    ],
+    [
+      { text: '公开失败记录和修正过程,用完整证据回答质疑', effects: { stats: { research: 3, reputation: 2 } } },
+      { text: '把团队协作讲清楚,主动标出师姐的关键贡献', effects: { stats: { network: 3, reputation: 1 } } }
+    ]
+  ),
+
+  milestone_done: {
+    id: 'milestone_done',
+    nodes: [{ type: 'end' }]
   },
 
   // ---------- 随机事件 ----------

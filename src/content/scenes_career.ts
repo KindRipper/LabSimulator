@@ -9,6 +9,27 @@
  *   ev_*               随机事件场景
  *   结算小结局场景      settle_*
  */
+type MilestoneChoice = {
+  text: string
+  effects: NonNullable<import('../engine/types').Choice['effects']>
+}
+
+function milestone(
+  id: string,
+  bg: string,
+  lines: import('../engine/types').DialogueLine[],
+  choices: MilestoneChoice[]
+): Scene {
+  return {
+    id,
+    bg,
+    nodes: [
+      ...lines.map((line) => ({ type: 'line' as const, line })),
+      { type: 'choice', choices: choices.map((choice) => ({ ...choice, goto: 'milestone_done' })) }
+    ]
+  }
+}
+
 export const careerScenes: Record<string, Scene> = {
   // ================= 本科毕业过渡 =================
 
@@ -28,6 +49,32 @@ export const careerScenes: Record<string, Scene> = {
       { type: 'end' }
     ]
   },
+
+  graduate_q_2: milestone(
+    'graduate_q_2',
+    'campus_path',
+    [
+      { text: '大四了。秋招宣讲会挤满了人,保研名单也在辅导员桌上躺着;你的毕业设计刚完成第一批样品。' },
+      { speaker: 'senior', text: '你这几年的成果够格了。剩下的,是决定把时间押在哪条路上。' }
+    ],
+    [
+      { text: '把仪器参数彻底优化,用毕业设计争取研究生席位', effects: { stats: { research: 3, reputation: 1 } } },
+      { text: '带着项目经历参加秋招,也保留继续研究的选择', effects: { stats: { network: 3, research: 1 } } }
+    ]
+  ),
+
+  graduate_q_4: milestone(
+    'graduate_q_4',
+    'night_campus',
+    [
+      { text: '宿舍楼下挂起毕业横幅。最后一组数据、答辩稿和去向确认书同时摆在桌上。' },
+      { speaker: 'senior', text: '毕业季了。读研还是工作都可以,先把你亲手做的课题收好尾。' }
+    ],
+    [
+      { text: '补完对照实验,带着完整论文继续读研', effects: { stats: { research: 3, reputation: 2 } } },
+      { text: '整理可复现实验档案,把交接和求职都做扎实', effects: { stats: { network: 2, research: 2 } } }
+    ]
+  ),
 
   grad_settle: {
     id: 'grad_settle',
@@ -104,22 +151,44 @@ export const careerScenes: Record<string, Scene> = {
     ]
   },
 
-  master_q_2: {
-    id: 'master_q_2',
-    bg: 'lab_room',
-    nodes: [
-      { type: 'line', line: { text: '开题报告。你站在组会讲台上,第一次以「硕士生」的身份汇报。' } },
-      {
-        type: 'line',
-        line: {
-          speaker: 'mentor',
-          text: '选题方向还行。不过,数据呢?不能光画饼,得给我看到东西。'
-        }
-      },
-      { type: 'line', line: { text: '第 2 季度,研究正式开始。' } },
-      { type: 'end' }
+  master_q_2: milestone(
+    'master_q_2',
+    'lab_room',
+    [
+      { text: '开题答辩上,你第一次不再复述导师的问题,而是要为自己的子课题划出边界。' },
+      { speaker: 'mentor', text: '锂电负极和光催化都能做。告诉评委,哪一个问题由你负责到底。' }
+    ],
+    [
+      { text: '收窄变量,先建立一套可复现的材料制备方法', effects: { stats: { research: 3, reputation: 1 } } },
+      { text: '联络测试平台,用跨组表征支撑更大胆的假设', effects: { stats: { network: 3, research: 1 } } }
     ]
-  },
+  ),
+
+  master_q_6: milestone(
+    'master_q_6',
+    'lab_room',
+    [
+      { text: '林师姐把设备预约账号交给你:从今天起,这套反应和表征流程由你维护。' },
+      { speaker: 'senior', text: '会操作不算本事。别人做不出来时,你能找出原因才算拥有方法。' }
+    ],
+    [
+      { text: '建立故障清单和标准样,让方法经得住复现', effects: { stats: { research: 4, reputation: 1 } } },
+      { text: '组织一次操作培训,边教新人边修订流程', effects: { stats: { network: 3, research: 2 } } }
+    ]
+  ),
+
+  master_q_10: milestone(
+    'master_q_10',
+    'campus_path',
+    [
+      { text: '第一篇正式投稿只差署名确认。合作组希望把提供仪器的人列为共同一作。' },
+      { speaker: 'mentor', text: '论文要发,关系也要走远。你来提出一份经得起追问的贡献说明。' }
+    ],
+    [
+      { text: '逐项列出贡献,按实际工作协商署名', effects: { stats: { reputation: 3, network: 1 } } },
+      { text: '补做关键实验换取主导权,同时保留合作方应有位置', effects: { stats: { research: 3, network: 2 } } }
+    ]
+  ),
 
   master_settle: {
     id: 'master_settle',
@@ -215,22 +284,57 @@ export const careerScenes: Record<string, Scene> = {
     ]
   },
 
-  phd_q_3: {
-    id: 'phd_q_3',
-    bg: 'lab_room',
-    nodes: [
-      { type: 'line', line: { text: '博士中期考核。你交出了两篇论文初稿,外加一个大饼。' } },
-      {
-        type: 'line',
-        line: {
-          speaker: 'mentor',
-          text: '中期报告我看过了。方向没问题,速度再快点——博四之前,把第一篇投出去。'
-        }
-      },
-      { type: 'line', line: { text: '第 3 季度,你的头发掉了第一把。' } },
-      { type: 'end' }
+  phd_q_3: milestone(
+    'phd_q_3',
+    'lab_room',
+    [
+      { text: '第一套光电输运数据与你熟悉的化学表征互相矛盾。你必须真正跨过学科边界。' },
+      { speaker: 'mentor', text: '别急着挑顺眼的数据。是回炉补物理,还是请合作组共同拆问题?' }
+    ],
+    [
+      { text: '系统补完能带与输运模型,亲自重算所有曲线', effects: { stats: { research: 4 } } },
+      { text: '带着原始数据请教物理学院,建立固定讨论机制', effects: { stats: { network: 3, research: 2 } } }
     ]
-  },
+  ),
+
+  phd_q_10: milestone(
+    'phd_q_10',
+    'campus_path',
+    [
+      { text: '合作组抢先报告了与你相近的界面机制。林师姐提醒你,现在可以封锁数据,也可以把合作做深。' },
+      { speaker: 'senior', text: '竞争会过去,共同留下的证据才算数。你准备怎么谈?' }
+    ],
+    [
+      { text: '共享可验证的数据边界,换取联合实验和明确署名', effects: { stats: { network: 4, reputation: 1 } } },
+      { text: '独立完成关键对照,再以完整证据正面竞争', effects: { stats: { research: 4, reputation: 2 } } }
+    ]
+  ),
+
+  phd_q_20: milestone(
+    'phd_q_20',
+    'night_campus',
+    [
+      { text: '最低毕业年限到了。体检报告上的警告、家人的未接来电和审稿意见叠在同一张桌上。' },
+      { speaker: 'mentor', text: '达到年限不等于必须透支。你要的是毕业,也要能走到毕业以后。' }
+    ],
+    [
+      { text: '冻结非关键支线,把健康与毕业主线同时排进日程', effects: { stats: { research: 2, reputation: 1, mental: 5 } } },
+      { text: '请团队分担重复实验,自己集中完成论文论证', effects: { stats: { network: 3, research: 3 } } }
+    ]
+  ),
+
+  phd_q_26: milestone(
+    'phd_q_26',
+    'lab_room',
+    [
+      { text: '毕业窗口逼近,一组漂亮但无法复现的数据可能决定你能否及时送审。' },
+      { speaker: 'mentor', text: '制度会催你,证据不会。最后这一步,你自己签字。' }
+    ],
+    [
+      { text: '撤下可疑图,提交更克制但可复现的版本', effects: { stats: { reputation: 4, research: 1 } } },
+      { text: '申请延后送审,重做决定性实验', effects: { stats: { research: 4, reputation: 2 } } }
+    ]
+  ),
 
   phd_settle: {
     id: 'phd_settle',

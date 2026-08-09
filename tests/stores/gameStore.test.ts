@@ -237,7 +237,7 @@ describe('game store save checkpoints', () => {
     expect(store.stateData.pendingEventActions).toBeNull()
   })
 
-  it('shows the early成果 banner only after event, meeting, and quarter story finish', () => {
+  it('shows the early成果 banner only after event and milestone finish', () => {
     vi.useFakeTimers()
     const store = startAtFirstTurn()
     const project = store.stateData.projects.find((candidate) => !candidate.done)
@@ -254,15 +254,6 @@ describe('game store save checkpoints', () => {
     vi.advanceTimersByTime(5_000)
     expect(store.banner).toBe('')
 
-    for (let guard = 0; guard < 30 && store.currentSceneId !== 'meeting'; guard++) {
-      if (store.currentLine) store.next()
-      else if (store.currentChoices?.[0]) store.select(store.currentChoices[0])
-    }
-    expect(store.currentSceneId).toBe('meeting')
-    expect(store.stateData.phase).toBe('scene')
-    expect(store.banner).toBe('')
-
-    vi.advanceTimersByTime(5_000)
     for (let guard = 0; guard < 30 && store.currentSceneId !== 'undergrad_q_2'; guard++) {
       if (store.currentLine) store.next()
       else if (store.currentChoices?.[0]) store.select(store.currentChoices[0])
@@ -358,5 +349,31 @@ describe('game store save checkpoints', () => {
     expect(loaded.stateData.phase).toBe('scene')
     expect(loaded.stateData.pendingQuarterStory).toBeNull()
     expect(playUntilStable(loaded)).toBe('turn')
+  })
+
+  it('plays a milestone directly and otherwise falls back to at most two consecutive meetings', () => {
+    const store = startAtFirstTurn()
+
+    store.stateData.actionsLeft = 0
+    store.ensureSettlement()
+    expect(store.currentSceneId).toBe('undergrad_q_2')
+    expect(store.stateData.pendingQuarterStory).toBeNull()
+    expect(playUntilStable(store)).toBe('turn')
+
+    store.stateData.actionsLeft = 0
+    store.ensureSettlement()
+    expect(store.currentSceneId).toBe('meeting')
+    expect(playUntilStable(store)).toBe('turn')
+
+    store.stateData.actionsLeft = 0
+    store.ensureSettlement()
+    expect(store.currentSceneId).toBe('meeting')
+    expect(playUntilStable(store)).toBe('turn')
+
+    store.stateData.actionsLeft = 0
+    store.ensureSettlement()
+    expect(store.stateData.quarter).toBe(5)
+    expect(store.stateData.phase).toBe('turn')
+    expect(store.currentSceneId).not.toBe('meeting')
   })
 })

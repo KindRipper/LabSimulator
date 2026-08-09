@@ -12,6 +12,33 @@ import { getStageStatus } from '../../src/engine/stageEngine'
 import type { GameStateData, PaperRecord, Scene } from '../../src/engine/types'
 
 const allScenes: Record<string, Scene> = { ...scenes, ...careerScenes, ...careerScenes2 }
+const milestoneIds = [
+  'undergrad_q_2',
+  'undergrad_q_6',
+  'undergrad_q_10',
+  'undergrad_q_12',
+  'graduate_q_2',
+  'graduate_q_4',
+  'master_q_2',
+  'master_q_6',
+  'master_q_10',
+  'phd_q_3',
+  'phd_q_10',
+  'phd_q_20',
+  'phd_q_26',
+  'postdoc_q_2',
+  'postdoc_q_6',
+  'lecturer_q_2',
+  'lecturer_q_6',
+  'lecturer_q_10',
+  'associate_q_2',
+  'associate_q_8',
+  'associate_q_16',
+  'professor_q_4',
+  'professor_q_12',
+  'professor_q_24',
+  'professor_q_36'
+] as const
 const canonicalTimeline = readFileSync(
   new URL('../../docs/CONTENT_TIMELINE.md', import.meta.url),
   'utf8'
@@ -231,5 +258,48 @@ describe('copy consistency', () => {
     expect(graduateSettlement).toContain('本科最后一年')
     expect(graduateSettlement).toContain('毕业论文')
     expect(graduateSettlement).toContain('学士帽')
+  })
+})
+
+describe('career milestone stories', () => {
+  it('provides exactly the planned milestone scene IDs and removes unreachable undergraduate year four IDs', () => {
+    const actual = Object.keys(allScenes)
+      .filter((id) => /^(undergrad|graduate|master|phd|postdoc|lecturer|associate|professor)_q_\d+$/.test(id))
+      .sort()
+
+    expect(actual).toEqual([...milestoneIds].sort())
+    expect(allScenes.undergrad_q_13).toBeUndefined()
+    expect(allScenes.undergrad_q_16).toBeUndefined()
+  })
+
+  it('makes every milestone a consequential decision instead of a quarter announcement', () => {
+    const conditionText = Object.values(allScenes)
+      .flatMap((scene) => scene.nodes)
+      .filter((node) => node.type === 'branch')
+      .map((node) => node.condition)
+      .join('\n')
+
+    for (const milestoneId of milestoneIds) {
+      const scene = allScenes[milestoneId]
+      expect(scene, milestoneId).toBeDefined()
+
+      const choices = scene?.nodes
+        .filter((node) => node.type === 'choice')
+        .flatMap((node) => node.choices) ?? []
+      expect(choices.length, `${milestoneId} choices`).toBeGreaterThan(0)
+      expect(
+        choices.some((choice) =>
+          Object.keys(choice.effects?.stats ?? {}).some((stat) => conditionText.includes(`stat:${stat}`))
+        ),
+        `${milestoneId} later-consumed effect`
+      ).toBe(true)
+
+      expect(dialogueText([milestoneId]), milestoneId).not.toMatch(/第\s*\d+\s*季度[^。]*开始|新的季度开始/)
+    }
+  })
+
+  it('moves the undergraduate year-four substance into the graduate milestones', () => {
+    expect(dialogueText(['graduate_q_2'])).toMatch(/大四|秋招|保研/)
+    expect(dialogueText(['graduate_q_4'])).toMatch(/毕业|读研|工作/)
   })
 })

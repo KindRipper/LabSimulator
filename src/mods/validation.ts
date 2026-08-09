@@ -4,6 +4,31 @@ import { validateCondition } from '../engine/conditions'
 /** 内容数据完整性校验:发现引用缺失时打印警告但不阻断游戏 */
 export function validateContent(data: GameData): string[] {
   const warnings: string[] = []
+  const writtenFlags = new Set<string>()
+  const readFlags = new Set<string>()
+  // These values are consumed by runtime setup or retained as terminal-route metadata,
+  // rather than by the content condition language.
+  const runtimeFlags = new Set([
+    'projectId',
+    'insight',
+    'stageFailed',
+    'paperCount',
+    'bestJournal',
+    'lastEnding',
+    'miniEnding',
+    'careerDropout',
+    'careerIndustry'
+  ])
+
+  const collectReads = (condition: string) => {
+    for (const match of condition.matchAll(/\bflag:([A-Za-z_][\w-]*)/g)) {
+      readFlags.add(match[1])
+    }
+  }
+
+  const collectWrites = (flags?: Record<string, boolean | number | string>) => {
+    for (const flag of Object.keys(flags ?? {})) writtenFlags.add(flag)
+  }
 
   for (const [id, scene] of Object.entries(data.scenes)) {
     const walk = (node: { goto?: string; next?: string; then?: string; otherwise?: string }) => {
@@ -18,11 +43,16 @@ export function validateContent(data: GameData): string[] {
     }
     for (const node of scene.nodes) {
       if (node.type === 'choice') {
-        node.choices.forEach(walk)
+        node.choices.forEach((choice) => {
+          walk(choice)
+          collectWrites(choice.effects?.flags)
+        })
       } else if (node.type === 'effects') {
         walk(node)
+        collectWrites(node.effects.flags)
       } else if (node.type === 'branch') {
         walk(node)
+        collectReads(node.condition)
         for (const error of validateCondition(node.condition)) {
           warnings.push(`scene ${id} condition: ${error}`)
         }
@@ -32,12 +62,22 @@ export function validateContent(data: GameData): string[] {
 
   for (const [id, ev] of Object.entries(data.events)) {
     for (const condition of ev.trigger.conditions ?? []) {
+      collectReads(condition)
       for (const error of validateCondition(condition)) {
         warnings.push(`event ${id} condition: ${error}`)
       }
     }
     if (ev.sceneId && !data.scenes[ev.sceneId]) {
       warnings.push(`事件 ${id} 引用了不存在的场景 ${ev.sceneId}`)
+    }
+    for (const action of ev.actions) {
+      if (action.op === 'setFlag') writtenFlags.add(action.flag)
+    }
+  }
+
+  for (const flag of [...writtenFlags].sort()) {
+    if (!readFlags.has(flag) && !runtimeFlags.has(flag)) {
+      warnings.push(`flag ${flag} is written but never read`)
     }
   }
 

@@ -253,12 +253,17 @@ export const useGameStore = defineStore('game', () => {
       pendingTurnBanner.value = '成果已达标，还需完成本阶段最低任期'
     }
     nextQuarter(stateData.value)
-    // 季度专属剧情(约定场景 id:{stage}_q_{quarter}),在组会之后播放
-    const introScene = `${stateData.value.stage}_q_${stateData.value.quarter}`
-    stateData.value.pendingQuarterStory = getContent().scenes[introScene] ? introScene : null
-    // 每季度一次组会(必播)
+    const milestoneId = `${stateData.value.stage}_q_${stateData.value.quarter}`
+    stateData.value.pendingQuarterStory = null
+    // 里程碑直接播放；只有场景自己显式跳转到 meeting 时才会紧接组会。
+    if (getContent().scenes[milestoneId]) {
+      enterScene(milestoneId)
+      run()
+      return
+    }
+    // 无里程碑时用通用组会兜底；若已经连续出现两次，则本季度留白。
     const meeting = getContent().scenes['meeting']
-    if (meeting) {
+    if (meeting && shouldPlayGenericMeeting(stateData.value.stage, stateData.value.quarter)) {
       enterScene('meeting')
       run()
       return
@@ -268,6 +273,17 @@ export const useGameStore = defineStore('game', () => {
       setTimeout(() => (banner.value = ''), 3000)
     }
     backToTurn()
+  }
+
+  function shouldPlayGenericMeeting(stageId: string, quarter: number): boolean {
+    const allScenes = getContent().scenes
+    let consecutiveGenericQuarters = 0
+    for (let previous = quarter - 1; previous >= 2; previous -= 1) {
+      if (allScenes[`${stageId}_q_${previous}`]) break
+      consecutiveGenericQuarters += 1
+      if (consecutiveGenericQuarters >= 2) return false
+    }
+    return true
   }
 
   /** 阶段结算 */

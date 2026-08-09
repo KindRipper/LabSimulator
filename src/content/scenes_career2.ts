@@ -8,6 +8,27 @@
  *   {stage}_settle     阶段结算(分支:stageFailed / 高条件 / 普通)
  *   ev_*               随机事件场景
  */
+type MilestoneChoice = {
+  text: string
+  effects: NonNullable<import('../engine/types').Choice['effects']>
+}
+
+function milestone(
+  id: string,
+  bg: string,
+  lines: import('../engine/types').DialogueLine[],
+  choices: MilestoneChoice[]
+): Scene {
+  return {
+    id,
+    bg,
+    nodes: [
+      ...lines.map((line) => ({ type: 'line' as const, line })),
+      { type: 'choice', choices: choices.map((choice) => ({ ...choice, goto: 'milestone_done' })) }
+    ]
+  }
+}
+
 export const careerScenes2: Record<string, Scene> = {
   // ================= 博士后 =================
 
@@ -28,22 +49,31 @@ export const careerScenes2: Record<string, Scene> = {
     ]
   },
 
-  postdoc_q_2: {
-    id: 'postdoc_q_2',
-    bg: 'night_campus',
-    nodes: [
-      { type: 'line', line: { text: '博后第二年,出站倒计时。学院里流传着今年讲师名额只有两个的小道消息。' } },
-      {
-        type: 'line',
-        line: {
-          speaker: 'senior',
-          text: '听说你去面试了隔壁院的讲师岗?情况怎么样?'
-        }
-      },
-      { type: 'line', line: { text: '「竞争激烈。」你说。夜色里,教学楼的灯还亮着好几层。' } },
-      { type: 'end' }
+  postdoc_q_2: milestone(
+    'postdoc_q_2',
+    'night_campus',
+    [
+      { text: '两个教职面试撞在同一天:一边是熟悉的城市和有限平台,一边是远方的新团队与独立空间。' },
+      { speaker: 'senior', text: '地点决定生活,平台决定起点。别让别人的履历替你做选择。' }
+    ],
+    [
+      { text: '争取远方团队的独立方向,承担迁居成本', effects: { stats: { reputation: 3, research: 10 } } },
+      { text: '留在熟悉的合作网络,把现有成果做深', effects: { stats: { network: 4, research: 1 } } }
     ]
-  },
+  ),
+
+  postdoc_q_6: milestone(
+    'postdoc_q_6',
+    'lab_room',
+    [
+      { text: '青年基金答辩只给八分钟。评委追问:离开导师的资源后,你的界面钝化方向还剩什么?' },
+      { speaker: 'mentor', text: '别借我的名字回答。讲清楚哪一个判断只有你能负责。' }
+    ],
+    [
+      { text: '删掉依赖课题组的铺陈,突出自己的关键证据', effects: { stats: { research: 3, reputation: 3 } } },
+      { text: '提出共享平台但独立决策的合作方案', effects: { stats: { network: 3, reputation: 2 } } }
+    ]
+  ),
 
   postdoc_settle: {
     id: 'postdoc_settle',
@@ -195,22 +225,44 @@ export const careerScenes2: Record<string, Scene> = {
     ]
   },
 
-  lecturer_q_2: {
-    id: 'lecturer_q_2',
-    bg: 'campus_path',
-    nodes: [
-      { type: 'line', line: { text: '教学评估结果出来了。你的《普通化学》评分 89.2,排在院系中游。' } },
-      {
-        type: 'line',
-        line: {
-          speaker: 'colleague',
-          text: '老周,听说教务那边今年要末位淘汰 5%?你可悠着点。'
-        }
-      },
-      { type: 'line', line: { text: '你笑了笑,把讲义从头改了一遍,改到凌晨两点。' } },
-      { type: 'end' }
+  lecturer_q_2: milestone(
+    'lecturer_q_2',
+    'campus_path',
+    [
+      { text: '第一轮教学评估只排在中游,而实验室的新器件刚进入最关键的连续测试。' },
+      { speaker: 'colleague', text: '老周,课不能糊弄,实验也不会等人。你准备先改哪一处?' }
+    ],
+    [
+      { text: '重构最难的一讲,让学生用真实数据理解失效机制', effects: { stats: { research: 2, reputation: 2 } } },
+      { text: '和同事共备课,换出完整时段守住器件测试', effects: { stats: { network: 3, research: 2 } } }
     ]
-  },
+  ),
+
+  lecturer_q_6: milestone(
+    'lecturer_q_6',
+    'lab_room',
+    [
+      { text: '小韩第一次独立实验就烧坏了样品,站在门口不敢进来。你想起自己当年校准仪器的那天。' },
+      { speaker: 'student', text: '周老师,我是不是不适合做科研?' }
+    ],
+    [
+      { text: '陪 TA 复盘每一步,让 TA 亲手重做关键操作', effects: { stats: { network: 4, research: 1 } } },
+      { text: '先划清安全红线,再给一份可独立完成的训练计划', effects: { stats: { reputation: 2, research: 2 } } }
+    ]
+  ),
+
+  lecturer_q_10: milestone(
+    'lecturer_q_10',
+    'night_campus',
+    [
+      { text: '非升即走材料只差一篇论文,孩子的家长会也在明早。办公室和家里的灯都等着你。' },
+      { speaker: 'colleague', text: '老周,考核表不会记得你缺席了谁的人生。你得自己定边界。' }
+    ],
+    [
+      { text: '按时离开,把剩余实验明确交给团队并承担结果', effects: { stats: { network: 3, reputation: 1, mental: 4 } } },
+      { text: '完成不可交接的分析后回家,取消其他非必要任务', effects: { stats: { research: 3, reputation: 2 } } }
+    ]
+  ),
 
   lecturer_settle: {
     id: 'lecturer_settle',
@@ -362,22 +414,44 @@ export const careerScenes2: Record<string, Scene> = {
     ]
   },
 
-  associate_q_2: {
-    id: 'associate_q_2',
-    bg: 'campus_gate',
-    nodes: [
-      { type: 'line', line: { text: '国家自然科学基金申报季。你把本子改了第八遍,参考文献核对到第 97 条。' } },
-      {
-        type: 'line',
-        line: {
-          speaker: 'colleague',
-          text: '老周,评审人名单托人打听到了,要不要……安排一下?'
-        }
-      },
-      { type: 'line', line: { text: '你沉默了三秒,摇了摇头:「先把本子写好。」' } },
-      { type: 'end' }
+  associate_q_2: milestone(
+    'associate_q_2',
+    'campus_gate',
+    [
+      { text: '国家基金申报进入最后一周。老赵带来一份未经公开的评审人名单。' },
+      { speaker: 'colleague', text: '老周,有人说这叫信息差。你说,我们该不该用?' }
+    ],
+    [
+      { text: '退回名单,只按公开指南重写论证', effects: { stats: { reputation: 4, research: 1 } } },
+      { text: '不接触评审人,请同行做匿名预审补齐短板', effects: { stats: { network: 3, research: 2 } } }
     ]
-  },
+  ),
+
+  associate_q_8: milestone(
+    'associate_q_8',
+    'lab_room',
+    [
+      { text: '团队同时推进三条支线,年轻成员却不敢报告失败。你意识到,实验室的沉默也是负责人塑造的。' },
+      { speaker: 'student', text: '周老师,如果这次还是失败,会不会影响我毕业?' }
+    ],
+    [
+      { text: '建立失败复盘会,把诚实记录写进团队考核', effects: { stats: { reputation: 3, network: 2 } } },
+      { text: '收缩支线并亲自带队攻克最危险的环节', effects: { stats: { research: 4, network: 1 } } }
+    ]
+  ),
+
+  associate_q_16: milestone(
+    'associate_q_16',
+    'campus_path',
+    [
+      { text: '正高评审前,学院请你接下一项跨院平台建设。接下它会增加筹码,也会吞掉团队两年的时间。' },
+      { speaker: 'dean', text: '这是资源,也是责任。你要证明自己能领导,不只是能发表。' }
+    ],
+    [
+      { text: '接受平台建设,明确给青年成员独立预算和署名', effects: { stats: { network: 4, reputation: 2 } } },
+      { text: '只承担方法核心,把行政扩张留给更合适的人', effects: { stats: { research: 3, reputation: 2 } } }
+    ]
+  ),
 
   associate_settle: {
     id: 'associate_settle',
@@ -516,6 +590,58 @@ export const careerScenes2: Record<string, Scene> = {
       { type: 'end' }
     ]
   },
+
+  professor_q_4: milestone(
+    'professor_q_4',
+    'lab_room',
+    [
+      { text: '小韩拿到独立教职,却希望继续挂在你的项目下。放手意味着失去一名主力,也是一次真正的传承。' },
+      { speaker: 'student', text: '周老师,您觉得我可以自己带方向了吗?' }
+    ],
+    [
+      { text: '交出一条完整支线和启动数据,让 TA 独立署名', effects: { stats: { network: 4, reputation: 2 } } },
+      { text: '保留联合项目,约定一年后完成资源和责任移交', effects: { stats: { research: 2, network: 3 } } }
+    ]
+  ),
+
+  professor_q_12: milestone(
+    'professor_q_12',
+    'campus_gate',
+    [
+      { text: '中试企业愿意追加经费,条件是暂不公开一组可能影响安全性的衰减数据。' },
+      { speaker: 'dean', text: '学院需要成果转化,但最终签字的人是你。' }
+    ],
+    [
+      { text: '公开风险并重谈合作边界,宁可延迟中试', effects: { stats: { reputation: 4, research: 1 } } },
+      { text: '组织第三方复核,在结论确认前暂停宣传', effects: { stats: { research: 3, network: 2 } } }
+    ]
+  ),
+
+  professor_q_24: milestone(
+    'professor_q_24',
+    'night_campus',
+    [
+      { text: '父亲住院的消息抵达时,实验室正准备迎接重大项目现场检查。团队所有人都在等你的安排。' },
+      { speaker: 'colleague', text: '老周,一个成熟团队不能只在你站着时运转。' }
+    ],
+    [
+      { text: '授权骨干主持检查,自己回家陪伴家人', effects: { stats: { network: 4, reputation: 1, mental: 5 } } },
+      { text: '完成责任交接和风险清单后离开,保持远程支持', effects: { stats: { research: 2, reputation: 2, mental: 2 } } }
+    ]
+  ),
+
+  professor_q_36: milestone(
+    'professor_q_36',
+    'campus_path',
+    [
+      { text: '学院准备以你的名字命名新中心。掌声之外,章程里是否给年轻人留下决策权,更能决定它的未来。' },
+      { speaker: 'dean', text: '最后一稿由你定。这个中心要纪念一个人,还是建立一种制度?' }
+    ],
+    [
+      { text: '取消个人冠名,设立青年成员轮值与公开数据规则', effects: { stats: { reputation: 4, network: 2 } } },
+      { text: '保留学术品牌,把长期资源写进学生与团队保障', effects: { stats: { network: 4, reputation: 2 } } }
+    ]
+  ),
 
   // ---------- 教授事件:学术不端指控 ----------
 
