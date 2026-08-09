@@ -21,6 +21,22 @@ export function validateContent(data: GameData): string[] {
     for (const flag of Object.keys(flags ?? {})) writtenFlags.add(flag)
   }
 
+  const validateEffects = (effects: unknown, context: string) => {
+    if (!effects || typeof effects !== 'object') return
+    const flagDeltas = (effects as { flagDeltas?: unknown }).flagDeltas
+    if (flagDeltas === undefined) return
+    if (!flagDeltas || typeof flagDeltas !== 'object' || Array.isArray(flagDeltas)) {
+      warnings.push(`${context} flagDeltas must be a record`)
+      return
+    }
+    for (const [flag, delta] of Object.entries(flagDeltas)) {
+      writtenFlags.add(flag)
+      if (typeof delta !== 'number' || !Number.isFinite(delta)) {
+        warnings.push(`${context} flagDeltas.${flag} must be a finite number`)
+      }
+    }
+  }
+
   for (const [id, scene] of Object.entries(data.scenes)) {
     const walk = (node: { goto?: string; next?: string; then?: string; otherwise?: string }) => {
       const targets = [node.goto, node.next, node.then, node.otherwise].filter(
@@ -37,10 +53,12 @@ export function validateContent(data: GameData): string[] {
         node.choices.forEach((choice) => {
           walk(choice)
           collectWrites(choice.effects?.flags)
+          validateEffects(choice.effects, `scene ${id} choice`)
         })
       } else if (node.type === 'effects') {
         walk(node)
         collectWrites(node.effects.flags)
+        validateEffects(node.effects, `scene ${id} effects`)
       } else if (node.type === 'branch') {
         walk(node)
         collectReads(node.condition)

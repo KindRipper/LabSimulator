@@ -32,6 +32,8 @@ export interface DialogueLine {
 export interface EffectMap {
   stats?: Partial<StatValue>
   flags?: Record<string, boolean | number | string>
+  /** 累加型长期路线指标；缺省当前值按 0 处理。 */
+  flagDeltas?: Record<string, number>
 }
 
 /** 选项 */

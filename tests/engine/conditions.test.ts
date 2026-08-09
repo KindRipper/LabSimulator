@@ -42,6 +42,17 @@ describe('condition evaluation', () => {
     expect(evalCondition('flag:paperCount>=2 || flag:bestJournal==A', state)).toBe(true)
   })
 
+  it('evaluates concrete project progress for narrative branches', () => {
+    const state = stateWith()
+    state.projects = [{
+      projectId: 'proj_wash', stageIndex: 1, progress: 0, frozen: 0, authorRank: 1,
+      reviewRound: 0, reviewStatus: 'not_submitted', currentJournal: 'C', done: false
+    }]
+
+    expect(evalCondition('project:progress>=100', state)).toBe(true)
+    expect(evalCondition('project:progress>100', state)).toBe(false)
+  })
+
   it('applies AND precedence inside an OR expression', () => {
     const state = stateWith()
     state.flags = { approved: true, paperCount: 0, bestJournal: 'B' }

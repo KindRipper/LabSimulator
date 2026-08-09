@@ -50,6 +50,8 @@ function isValidTerm(term: string): boolean {
   if (/^stage:papers\s*(>=|<=|==|>|<)\s*-?\d+$/.test(body)) return true
   if (/^stage:bestJournal\s*==\s*(C|B|A|top)$/.test(body)) return true
   if (/^stage:/.test(body)) return false
+  if (/^project:progress\s*(>=|<=|==|>|<)\s*-?\d+$/.test(body)) return true
+  if (/^project:/.test(body)) return false
   if (/^flag:[\w.-]+\s*(>=|<=|==|>|<)\s*-?\d+$/.test(body)) return true
   if (/^flag:[\w.-]+(?:\s*==\s*.+)?$/.test(body)) return true
 
@@ -87,6 +89,15 @@ function evalAtomicCondition(expr: string, state: GameStateData): boolean {
   const flagNumMatch = expr.match(/^flag:([\w.-]+)\s*(>=|<=|==|>|<)\s*(-?\d+)$/)
   if (flagNumMatch) {
     return compare(Number(state.flags[flagNumMatch[1]] ?? 0), flagNumMatch[2], Number(flagNumMatch[3]))
+  }
+
+  const projectProgressMatch = expr.match(/^project:progress\s*(>=|<=|==|>|<)\s*(-?\d+)$/)
+  if (projectProgressMatch) {
+    const progress = state.projects.reduce(
+      (best, project) => Math.max(best, project.done ? 100 : project.stageIndex * 100 + project.progress),
+      0
+    )
+    return compare(progress, projectProgressMatch[1], Number(projectProgressMatch[2]))
   }
 
   const flagMatch = expr.match(/^flag:([\w.-]+)(?:\s*==\s*(.+))?$/)

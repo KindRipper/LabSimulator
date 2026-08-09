@@ -44,8 +44,7 @@ export const scenes: Record<string, Scene> = {
         choices: [
           {
             text: '自信地汇报你的数据,连没做完的都吹了一半',
-            effects: { stats: { research: 1, network: 1 } },
-            goto: 'meeting_good'
+            goto: 'meeting_boast_check'
           },
           {
             text: '中规中矩地把现状讲清楚',
@@ -73,7 +72,24 @@ export const scenes: Record<string, Scene> = {
           text: '不错,数据像样。下次组会,我要看到下一版。'
         }
       },
-      { type: 'end' }
+      { type: 'effects', effects: { stats: { research: 1, network: 1 } }, next: 'milestone_done' }
+    ]
+  },
+
+  meeting_boast_check: {
+    id: 'meeting_boast_check',
+    bg: 'lab_room',
+    nodes: [
+      { type: 'branch', condition: 'project:progress>=1', then: 'meeting_good', otherwise: 'meeting_bluff' }
+    ]
+  },
+
+  meeting_bluff: {
+    id: 'meeting_bluff',
+    bg: 'lab_room',
+    nodes: [
+      { type: 'line', line: { speaker: 'mentor', text: '汇报可以有判断，不能拿尚不存在的数据撑场面。先把实验做出来。' } },
+      { type: 'effects', effects: { stats: { reputation: -2, network: -1 } }, next: 'milestone_done' }
     ]
   },
 
@@ -324,8 +340,8 @@ export const scenes: Record<string, Scene> = {
       { speaker: 'senior', text: '仪器会记住每一次马虎。你想先学哪一步?' }
     ],
     [
-      { text: '逐项核对标准样,把误差来源记进实验本', effects: { stats: { research: 3 } } },
-      { text: '请师姐完整演示一遍,边看边追问操作理由', effects: { stats: { research: 2, network: 1 } } }
+      { text: '逐项核对标准样,把误差来源记进实验本', effects: { stats: { research: 3 }, flagDeltas: { route_integrity: 1 } } },
+      { text: '请师姐完整演示一遍,边看边追问操作理由', effects: { stats: { research: 2, network: 1 }, flagDeltas: { route_collaboration: 1 } } }
     ]
   ),
 
@@ -445,7 +461,7 @@ export const scenes: Record<string, Scene> = {
       { speaker: 'senior', text: '你来定吧。一起排计划,还是各抢各的时间?' }
     ],
     [
-      { text: '共享排程和原始记录,把两人的实验合成一套', effects: { stats: { network: 3, research: 1 } } },
+      { text: '共享排程和原始记录,把两人的实验合成一套', effects: { stats: { network: 3, research: 1 }, flagDeltas: { route_collaboration: 1 } } },
       { text: '承担夜间时段,用自己的结果证明独立能力', effects: { stats: { research: 3, reputation: 1 } } }
     ]
   ),
@@ -520,8 +536,8 @@ export const scenes: Record<string, Scene> = {
       { speaker: 'mentor', text: '科研不是拿身体换数据。今晚这批样品,你准备怎么处理?' }
     ],
     [
-      { text: '写清交接单请同组同学照看,回宿舍吃顿热饭', effects: { stats: { network: 2, research: 1, mental: 3 } } },
-      { text: '完成最关键的对照后停机,给家里回一个长电话', effects: { stats: { research: 2, reputation: 1, mental: 2 } } }
+      { text: '写清交接单请同组同学照看,回宿舍吃顿热饭', effects: { stats: { network: 2, research: 1, mental: 3 }, flagDeltas: { route_balance: 1, route_collaboration: 1 } } },
+      { text: '完成最关键的对照后停机,给家里回一个长电话', effects: { stats: { research: 2, reputation: 1, mental: 2 }, flagDeltas: { route_balance: 1 } } }
     ]
   ),
 
@@ -533,8 +549,8 @@ export const scenes: Record<string, Scene> = {
       { speaker: 'mentor', text: '答辩不是背结果。让他们看见,这套方法为什么属于你。' }
     ],
     [
-      { text: '公开失败记录和修正过程,用完整证据回答质疑', effects: { stats: { research: 3, reputation: 2 } } },
-      { text: '把团队协作讲清楚,主动标出师姐的关键贡献', effects: { stats: { network: 3, reputation: 1 } } }
+      { text: '公开失败记录和修正过程,用完整证据回答质疑', effects: { stats: { research: 3, reputation: 2 }, flagDeltas: { route_integrity: 1 } } },
+      { text: '把团队协作讲清楚,主动标出师姐的关键贡献', effects: { stats: { network: 3, reputation: 1 }, flagDeltas: { route_collaboration: 1 } } }
     ]
   ),
 
@@ -664,17 +680,17 @@ export const scenes: Record<string, Scene> = {
         choices: [
           {
             text: '熬夜钻研说明书,把仪器摸透',
-            effects: { stats: { research: 3, mental: -2 } },
+            effects: { stats: { research: 3, mental: -2 }, flagDeltas: { route_integrity: 1 } },
             goto: 'ev_mate_leave_done'
           },
           {
             text: '联系搭档,请对方远程指导',
-            effects: { stats: { network: 2 } },
+            effects: { stats: { network: 2 }, flagDeltas: { route_collaboration: 1 } },
             goto: 'ev_mate_leave_done'
           },
           {
             text: '反正没人管,摸鱼一天',
-            effects: { stats: { mental: 2 } },
+            effects: { stats: { mental: 2 }, flagDeltas: { route_balance: 1 } },
             goto: 'ev_mate_leave_done'
           }
         ]
@@ -707,12 +723,12 @@ export const scenes: Record<string, Scene> = {
         choices: [
           {
             text: '去!吃顿好的顺便拉近关系',
-            effects: { stats: { network: 3, mental: 2, money: -5 } },
+            effects: { stats: { network: 3, mental: 2, money: -5 }, flagDeltas: { route_collaboration: 1 } },
             goto: 'ev_dinner_done'
           },
           {
             text: '不去了,实验室还有一摊事',
-            effects: { stats: { mental: -2 } },
+            effects: { stats: { mental: -2 }, flagDeltas: { route_balance: 1 } },
             goto: 'ev_dinner_done'
           }
         ]

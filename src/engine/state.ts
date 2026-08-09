@@ -78,5 +78,11 @@ export function applyEffects(state: GameStateData, effects: EffectMap): string[]
       state.flags[key] = value
     }
   }
+  if (effects.flagDeltas) {
+    for (const [key, delta] of Object.entries(effects.flagDeltas)) {
+      const current = state.flags[key]
+      state.flags[key] = (typeof current === 'number' && Number.isFinite(current) ? current : 0) + delta
+    }
+  }
   return logs
 }

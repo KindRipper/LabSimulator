@@ -71,8 +71,8 @@ export const careerScenes: Record<string, Scene> = {
       { speaker: 'senior', text: '毕业季了。读研还是工作都可以,先把你亲手做的课题收好尾。' }
     ],
     [
-      { text: '补完对照实验,带着完整论文继续读研', effects: { stats: { research: 3, reputation: 2 } } },
-      { text: '整理可复现实验档案,把交接和求职都做扎实', effects: { stats: { network: 2, research: 2 } } }
+      { text: '补完对照实验,带着完整论文继续读研', effects: { stats: { research: 3, reputation: 2 }, flagDeltas: { route_integrity: 1 } } },
+      { text: '整理可复现实验档案,把交接和求职都做扎实', effects: { stats: { network: 2, research: 2 }, flagDeltas: { route_collaboration: 1 } } }
     ]
   ),
 
@@ -160,7 +160,7 @@ export const careerScenes: Record<string, Scene> = {
     ],
     [
       { text: '收窄变量,先建立一套可复现的材料制备方法', effects: { stats: { research: 3, reputation: 1 } } },
-      { text: '联络测试平台,用跨组表征支撑更大胆的假设', effects: { stats: { network: 3, research: 1 } } }
+      { text: '联络测试平台,用跨组表征支撑更大胆的假设', effects: { stats: { network: 3, research: 1 }, flagDeltas: { route_collaboration: 1 } } }
     ]
   ),
 
@@ -172,8 +172,8 @@ export const careerScenes: Record<string, Scene> = {
       { speaker: 'senior', text: '会操作不算本事。别人做不出来时,你能找出原因才算拥有方法。' }
     ],
     [
-      { text: '建立故障清单和标准样,让方法经得住复现', effects: { stats: { research: 4, reputation: 1 } } },
-      { text: '组织一次操作培训,边教新人边修订流程', effects: { stats: { network: 3, research: 2 } } }
+      { text: '建立故障清单和标准样,让方法经得住复现', effects: { stats: { research: 4, reputation: 1 }, flagDeltas: { route_integrity: 1 } } },
+      { text: '组织一次操作培训,边教新人边修订流程', effects: { stats: { network: 3, research: 2 }, flagDeltas: { route_mentorship: 1 } } }
     ]
   ),
 
@@ -185,8 +185,8 @@ export const careerScenes: Record<string, Scene> = {
       { speaker: 'mentor', text: '论文要发,关系也要走远。你来提出一份经得起追问的贡献说明。' }
     ],
     [
-      { text: '逐项列出贡献,按实际工作协商署名', effects: { stats: { reputation: 3, network: 1 } } },
-      { text: '补做关键实验换取主导权,同时保留合作方应有位置', effects: { stats: { research: 3, network: 2 } } }
+      { text: '逐项列出贡献,按实际工作协商署名', effects: { stats: { reputation: 3, network: 1 }, flagDeltas: { route_integrity: 1 } } },
+      { text: '补做关键实验换取主导权,同时保留合作方应有位置', effects: { stats: { research: 3, network: 2 }, flagDeltas: { route_collaboration: 1 } } }
     ]
   ),
 
@@ -195,7 +195,26 @@ export const careerScenes: Record<string, Scene> = {
     bg: 'night_campus',
     nodes: [
       { type: 'line', line: { text: '硕士生涯进入尾声。是时候,交出一份答卷了。' } },
-      { type: 'branch', condition: 'flag:stageFailed', then: 'master_settle_fail', otherwise: 'master_settle_check' }
+      { type: 'branch', condition: 'flag:stageFailed', then: 'master_settle_fail', otherwise: 'master_integrity_reflection' }
+    ]
+  },
+
+  master_integrity_reflection: {
+    id: 'master_integrity_reflection',
+    nodes: [{ type: 'branch', condition: 'flag:route_integrity>=2', then: 'master_integrity_high', otherwise: 'master_integrity_low' }]
+  },
+  master_integrity_high: {
+    id: 'master_integrity_high',
+    nodes: [
+      { type: 'line', line: { text: '答辩委员特别肯定了你完整保留失败记录和复现实验的习惯。' } },
+      { type: 'effects', effects: {}, next: 'master_settle_check' }
+    ]
+  },
+  master_integrity_low: {
+    id: 'master_integrity_low',
+    nodes: [
+      { type: 'line', line: { text: '整理答辩材料时，你第一次意识到，一份可信的失败记录也属于成果。' } },
+      { type: 'effects', effects: {}, next: 'master_settle_check' }
     ]
   },
 
@@ -293,7 +312,7 @@ export const careerScenes: Record<string, Scene> = {
     ],
     [
       { text: '系统补完能带与输运模型,亲自重算所有曲线', effects: { stats: { research: 4 } } },
-      { text: '带着原始数据请教物理学院,建立固定讨论机制', effects: { stats: { network: 3, research: 2 } } }
+      { text: '带着原始数据请教物理学院,建立固定讨论机制', effects: { stats: { network: 3, research: 2 }, flagDeltas: { route_collaboration: 1 } } }
     ]
   ),
 
@@ -305,7 +324,7 @@ export const careerScenes: Record<string, Scene> = {
       { speaker: 'senior', text: '竞争会过去,共同留下的证据才算数。你准备怎么谈?' }
     ],
     [
-      { text: '共享可验证的数据边界,换取联合实验和明确署名', effects: { stats: { network: 4, reputation: 1 } } },
+      { text: '共享可验证的数据边界,换取联合实验和明确署名', effects: { stats: { network: 4, reputation: 1 }, flagDeltas: { route_collaboration: 1 } } },
       { text: '独立完成关键对照,再以完整证据正面竞争', effects: { stats: { research: 4, reputation: 2 } } }
     ]
   ),
@@ -318,8 +337,8 @@ export const careerScenes: Record<string, Scene> = {
       { speaker: 'mentor', text: '达到年限不等于必须透支。你要的是毕业,也要能走到毕业以后。' }
     ],
     [
-      { text: '冻结非关键支线,把健康与毕业主线同时排进日程', effects: { stats: { research: 2, reputation: 1, mental: 5 } } },
-      { text: '请团队分担重复实验,自己集中完成论文论证', effects: { stats: { network: 3, research: 3 } } }
+      { text: '冻结非关键支线,把健康与毕业主线同时排进日程', effects: { stats: { research: 2, reputation: 1, mental: 5 }, flagDeltas: { route_balance: 1 } } },
+      { text: '请团队分担重复实验,自己集中完成论文论证', effects: { stats: { network: 3, research: 3 }, flagDeltas: { route_collaboration: 1 } } }
     ]
   ),
 
@@ -331,8 +350,8 @@ export const careerScenes: Record<string, Scene> = {
       { speaker: 'mentor', text: '制度会催你,证据不会。最后这一步,你自己签字。' }
     ],
     [
-      { text: '撤下可疑图,提交更克制但可复现的版本', effects: { stats: { reputation: 4, research: 1 } } },
-      { text: '申请延后送审,重做决定性实验', effects: { stats: { research: 4, reputation: 2 } } }
+      { text: '撤下可疑图,提交更克制但可复现的版本', effects: { stats: { reputation: 4, research: 1 }, flagDeltas: { route_integrity: 1 } } },
+      { text: '申请延后送审,重做决定性实验', effects: { stats: { research: 4, reputation: 2 }, flagDeltas: { route_integrity: 1, route_balance: 1 } } }
     ]
   ),
 
@@ -340,7 +359,26 @@ export const careerScenes: Record<string, Scene> = {
     id: 'phd_settle',
     bg: 'night_campus',
     nodes: [
-      { type: 'branch', condition: 'flag:stageFailed', then: 'phd_settle_drop', otherwise: 'phd_settle_normal' }
+      { type: 'branch', condition: 'flag:stageFailed', then: 'phd_settle_drop', otherwise: 'phd_collaboration_reflection' }
+    ]
+  },
+
+  phd_collaboration_reflection: {
+    id: 'phd_collaboration_reflection',
+    nodes: [{ type: 'branch', condition: 'flag:route_collaboration>=3', then: 'phd_collaboration_high', otherwise: 'phd_collaboration_low' }]
+  },
+  phd_collaboration_high: {
+    id: 'phd_collaboration_high',
+    nodes: [
+      { type: 'line', line: { text: '物理学院的合作者坐在答辩席后排；这篇论文已经不只是一个人的成果。' } },
+      { type: 'effects', effects: {}, next: 'phd_settle_normal' }
+    ]
+  },
+  phd_collaboration_low: {
+    id: 'phd_collaboration_low',
+    nodes: [
+      { type: 'line', line: { text: '你独自核对最后一遍数据，也记住了未来需要主动建立的合作关系。' } },
+      { type: 'effects', effects: {}, next: 'phd_settle_normal' }
     ]
   },
 
@@ -424,17 +462,17 @@ export const careerScenes: Record<string, Scene> = {
         choices: [
           {
             text: '当场指出归属问题,把原始数据摆出来',
-            effects: { stats: { research: 2, network: -3 } },
+            effects: { stats: { research: 2, network: -3 }, flagDeltas: { route_integrity: 1 } },
             goto: 'ev_group_rivalry_faceoff'
           },
           {
             text: '会后私下沟通,点到为止',
-            effects: { stats: { network: 2 } },
+            effects: { stats: { network: 2 }, flagDeltas: { route_collaboration: 1 } },
             goto: 'ev_group_rivalry_private'
           },
           {
             text: '忍了。科研圈,活下来最重要',
-            effects: { stats: { mental: -3 } },
+            effects: { stats: { mental: -3 }, flagDeltas: { route_collaboration: -1 } },
             goto: 'ev_group_rivalry_ignore'
           }
         ]
@@ -485,12 +523,12 @@ export const careerScenes: Record<string, Scene> = {
         choices: [
           {
             text: '不卑不亢,和他聊了三十分钟科研',
-            effects: { stats: { network: 4, research: 2 } },
+            effects: { stats: { network: 4, research: 2 }, flagDeltas: { route_collaboration: 1 } },
             goto: 'ev_conference_good'
           },
           {
             text: '紧张得语无伦次,说了句「谢谢老师」就跑了',
-            effects: { stats: { network: 1 } },
+            effects: { stats: { network: 1 }, flagDeltas: { route_collaboration: -1 } },
             goto: 'ev_conference_awkward'
           }
         ]
