@@ -253,8 +253,10 @@ function publishProject(
   // 记录职业累计成果,仅供最终结算使用
   state.flags['paperCount'] = state.papers.length
   if (def.tags?.includes('breakthrough')) {
-    const savedCount = Number(state.flags['breakthroughPaperCount'] ?? 0)
-    const currentCount = Number.isFinite(savedCount) ? Math.max(0, Math.trunc(savedCount)) : 0
+    const savedCount = state.flags['breakthroughPaperCount']
+    const currentCount = typeof savedCount === 'number' && Number.isFinite(savedCount)
+      ? Math.max(0, Math.trunc(savedCount))
+      : 0
     state.flags['breakthroughPaperCount'] = currentCount + 1
   }
   const tiers = ['C', 'B', 'A', 'top']

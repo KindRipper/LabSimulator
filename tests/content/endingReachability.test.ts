@@ -59,7 +59,10 @@ describe('professor final-ending reachability', () => {
 })
 
 describe('breakthrough publication counter', () => {
-  function publishingFixture(tags: ProjectDef['tags'], initialCount?: number) {
+  function publishingFixture(
+    tags: ProjectDef['tags'],
+    initialCount?: boolean | number | string
+  ) {
     const state = createInitialState()
     const project: ProjectDef = {
       id: 'publication-fixture',
@@ -111,6 +114,29 @@ describe('breakthrough publication counter', () => {
     useAction(state, data, 'submit', () => 0)
     useAction(state, data, 'submit', () => 0)
     expect(state.flags.breakthroughPaperCount).toBe(5)
+  })
+
+  it.each([true, false, '4', 'invalid', Number.NaN, Number.POSITIVE_INFINITY])(
+    'treats malformed saved counter %s as zero',
+    (savedCount) => {
+      const { state, data } = publishingFixture(['breakthrough'], savedCount)
+      useAction(state, data, 'submit', () => 0)
+      expect(state.flags.breakthroughPaperCount).toBe(1)
+    }
+  )
+
+  it.each([
+    ['major_revision', [0.95, 0]],
+    ['not_submitted', [0.95, 0.99]]
+  ] as const)('does not increment the counter after %s', (reviewStatus, rolls) => {
+    const { state, data } = publishingFixture(['breakthrough'])
+    state.stats.research = 0
+    state.stats.network = 0
+    let rollIndex = 0
+    useAction(state, data, 'submit', () => rolls[rollIndex++] ?? 0.99)
+
+    expect(state.projects[0].reviewStatus).toBe(reviewStatus)
+    expect(state.flags.breakthroughPaperCount).toBeUndefined()
   })
 
   it('does not count publication from a project without the breakthrough tag', () => {
