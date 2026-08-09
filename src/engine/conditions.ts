@@ -93,8 +93,8 @@ function evalAtomicCondition(expr: string, state: GameStateData): boolean {
 
   const projectProgressMatch = expr.match(/^project:progress\s*(>=|<=|==|>|<)\s*(-?\d+)$/)
   if (projectProgressMatch) {
-    const progress = state.projects.reduce(
-      (best, project) => Math.max(best, project.done ? 100 : project.stageIndex * 100 + project.progress),
+    const progress = state.projects.filter((project) => !project.done).reduce(
+      (best, project) => Math.max(best, project.stageIndex * 100 + project.progress),
       0
     )
     return compare(progress, projectProgressMatch[1], Number(projectProgressMatch[2]))

@@ -1,6 +1,7 @@
 import { beforeAll, describe, expect, it } from 'vitest'
 import { loadContent } from '../../src/content'
 import { evalCondition } from '../../src/engine/conditions'
+import { advance, choose } from '../../src/engine/sceneRunner'
 import { applyEffects, createInitialState } from '../../src/engine/state'
 import type { EffectMap, GameData, Scene } from '../../src/engine/types'
 import { validateContent } from '../../src/mods/validation'
@@ -50,10 +51,8 @@ describe('persistent choice consequences', () => {
     ]))
   })
 
-  it('offers at least three positive choices for every route and reads every route later', () => {
+  it('offers at least three positive choices for every route without overwriting counters', () => {
     const positiveCounts = Object.fromEntries(ROUTE_FLAGS.map((flag) => [flag, 0])) as Record<string, number>
-    const branchReaders = new Set<string>()
-
     for (const scene of Object.values(data.scenes)) {
       for (const node of scene.nodes) {
         if (node.type === 'choice') {
@@ -64,19 +63,55 @@ describe('persistent choice consequences', () => {
             }
           }
         }
-        if (node.type === 'branch') {
-          for (const flag of ROUTE_FLAGS) {
-            if (node.condition.includes(`flag:${flag}`)) branchReaders.add(flag)
-          }
-        }
       }
     }
 
     for (const flag of ROUTE_FLAGS) {
       expect(positiveCounts[flag], flag).toBeGreaterThanOrEqual(3)
-      expect(branchReaders.has(flag), `${flag} later branch`).toBe(true)
     }
     expect(validateContent(data)).toEqual([])
+  })
+
+  it('carries each route through reachable choices into a later career branch', () => {
+    const routes = [
+      {
+        flag: 'route_integrity', writers: [['undergrad_q_2', 0], ['undergrad_q_12', 0]],
+        settle: 'master_settle', reader: 'master_integrity_reflection', high: 'master_integrity_high'
+      },
+      {
+        flag: 'route_collaboration', writers: [['undergrad_q_2', 1], ['undergrad_q_6', 0], ['undergrad_q_12', 1]],
+        settle: 'phd_settle', reader: 'phd_collaboration_reflection', high: 'phd_collaboration_high'
+      },
+      {
+        flag: 'route_mentorship', writers: [['master_q_6', 1], ['lecturer_q_2', 0]],
+        settle: 'lecturer_settle', reader: 'lecturer_mentorship_reflection', high: 'lecturer_mentorship_high'
+      },
+      {
+        flag: 'route_balance', writers: [['undergrad_q_10', 0], ['phd_q_20', 0], ['lecturer_q_10', 0]],
+        settle: 'associate_settle', reader: 'associate_balance_reflection', high: 'associate_balance_high'
+      }
+    ] as const
+
+    for (const route of routes) {
+      const state = createInitialState()
+      for (const [sceneId, choiceIndex] of route.writers) {
+        const scene = data.scenes[sceneId]
+        const node = scene.nodes.find((candidate) => candidate.type === 'choice')
+        expect(node?.type, `${route.flag} writer ${sceneId}`).toBe('choice')
+        if (node?.type !== 'choice') continue
+        const result = choose(scene, state, node.choices[choiceIndex])
+        expect(result.sceneId, `${sceneId} reachable exit`).toBe('milestone_done')
+        expect(advance(data.scenes[result.sceneId], state, 0).pending?.type).toBe('end')
+      }
+
+      expect(state.flags[route.flag]).toBe(route.writers.length)
+      const settle = data.scenes[route.settle]
+      const settleBranch = settle.nodes.find((node) => node.type === 'branch')
+      expect(settleBranch?.type).toBe('branch')
+      if (settleBranch?.type !== 'branch') continue
+      expect(advance(settle, state, settle.nodes.indexOf(settleBranch)).sceneId).toBe(route.reader)
+      expect(advance(data.scenes[route.reader], state, 0).sceneId).toBe(route.high)
+    }
   })
 
   it('makes every random-event choice affect a long-term route', () => {
@@ -103,23 +138,47 @@ describe('persistent choice consequences', () => {
     }
   })
 
-  it('rewards meeting boasts only after real project progress', () => {
+  it('executes meeting boasts through the progress branch and applies the matching consequence', () => {
     const state = createInitialState()
+    state.stats.reputation = 10
     state.projects = [{
       projectId: 'proj_wash', stageIndex: 0, progress: 0, frozen: 0, authorRank: 1,
       reviewRound: 0, reviewStatus: 'not_submitted', currentJournal: 'C', done: false
     }]
 
-    expect(evalCondition('project:progress>=1', state)).toBe(false)
-    state.projects[0].progress = 1
-    expect(evalCondition('project:progress>=1', state)).toBe(true)
+    const meeting = data.scenes.meeting
+    const choiceNode = meeting.nodes.find((node) => node.type === 'choice')
+    expect(choiceNode?.type).toBe('choice')
+    if (choiceNode?.type !== 'choice') return
 
-    const boast = data.scenes.meeting.nodes.find((node) => node.type === 'choice')
-    expect(boast?.type).toBe('choice')
-    if (boast?.type !== 'choice') return
-    expect(boast.choices[0].goto).toBe('meeting_boast_check')
-    expect(data.scenes.meeting_boast_check.nodes).toContainEqual({
-      type: 'branch', condition: 'project:progress>=1', then: 'meeting_good', otherwise: 'meeting_bluff'
-    })
+    const picked = choose(meeting, state, choiceNode.choices[0])
+    const branch = advance(data.scenes[picked.sceneId], state, 0)
+    expect(branch.sceneId).toBe('meeting_bluff')
+    advance(data.scenes[branch.sceneId], state, 1)
+    expect(state.stats.reputation).toBe(8)
+    expect(state.stats.network).toBe(9)
+
+    state.projects[0].progress = 1
+    const progressed = advance(data.scenes[picked.sceneId], state, 0)
+    expect(progressed.sceneId).toBe('meeting_good')
+    advance(data.scenes[progressed.sceneId], state, 1)
+    expect(state.stats.research).toBe(11)
+    expect(state.stats.network).toBe(10)
+  })
+
+  it('does not treat a completed old project as current meeting progress', () => {
+    const state = createInitialState()
+    state.projects = [
+      {
+        projectId: 'proj_wash', stageIndex: 4, progress: 100, frozen: 0, authorRank: 1,
+        reviewRound: 0, reviewStatus: 'not_submitted', currentJournal: 'C', done: true
+      },
+      {
+        projectId: 'proj_nano', stageIndex: 0, progress: 0, frozen: 0, authorRank: 1,
+        reviewRound: 0, reviewStatus: 'not_submitted', currentJournal: 'C', done: false
+      }
+    ]
+
+    expect(evalCondition('project:progress>=1', state)).toBe(false)
   })
 })
