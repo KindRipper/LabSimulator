@@ -6,6 +6,7 @@ export function validateContent(data: GameData): string[] {
   const warnings: string[] = []
   const writtenFlags = new Set<string>()
   const readFlags = new Set<string>()
+  const referencedFinalEndings = new Set<string>()
   // These two flags have concrete non-condition consumers:
   // game.ts creates the selected project from projectId, and
   // researchEngine.ts consumes then clears insight on research actions.
@@ -65,7 +66,18 @@ export function validateContent(data: GameData): string[] {
         for (const error of validateCondition(node.condition)) {
           warnings.push(`scene ${id} condition: ${error}`)
         }
+      } else if (node.type === 'end' && node.ending) {
+        if (!data.miniEndings[node.ending] && !data.endings[node.ending]) {
+          warnings.push(`scene ${id} references missing ending ${node.ending}`)
+        }
+        if (data.endings[node.ending]) referencedFinalEndings.add(node.ending)
       }
+    }
+  }
+
+  for (const endingId of Object.keys(data.endings)) {
+    if (!referencedFinalEndings.has(endingId)) {
+      warnings.push(`final ending ${endingId} is not referenced by an end node`)
     }
   }
 

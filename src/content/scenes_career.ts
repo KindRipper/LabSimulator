@@ -564,7 +564,7 @@ export const careerScenes: Record<string, Scene> = {
       { type: 'line', line: { text: '灯光亮起。你的实验室,今天迎来了二十年院庆。', cg: 'cg_final' } },
       { type: 'line', line: { text: '台下坐着你的学生、你的同行、还有年轻时的你自己。' } },
       { type: 'line', line: { text: '这一生,你终于走到了象牙塔的最高处。而你究竟成为了怎样的人——' } },
-      { type: 'branch', condition: 'flag:paperCount>=8 && flag:bestJournal==top', then: 'final_nobel', otherwise: 'final_check2' }
+      { type: 'branch', condition: 'flag:breakthroughPaperCount>=2 && stat:reputation>=90 && flag:route_integrity>=3', then: 'final_nobel', otherwise: 'final_check2' }
     ]
   },
 
@@ -572,7 +572,7 @@ export const careerScenes: Record<string, Scene> = {
     id: 'final_check2',
     bg: 'night_campus',
     nodes: [
-      { type: 'branch', condition: 'stat:reputation>=85', then: 'final_academician', otherwise: 'final_check3' }
+      { type: 'branch', condition: 'stat:reputation>=85 && stat:network>=60 && flag:route_mentorship>=2', then: 'final_academician', otherwise: 'final_check3' }
     ]
   },
 
@@ -580,7 +580,7 @@ export const careerScenes: Record<string, Scene> = {
     id: 'final_check3',
     bg: 'night_campus',
     nodes: [
-      { type: 'branch', condition: 'stat:network>=85 && stat:reputation<60', then: 'final_broker', otherwise: 'final_check4' }
+      { type: 'branch', condition: 'stat:network>=85 && flag:route_integrity<=0', then: 'final_broker', otherwise: 'final_check4' }
     ]
   },
 
@@ -588,7 +588,7 @@ export const careerScenes: Record<string, Scene> = {
     id: 'final_check4',
     bg: 'night_campus',
     nodes: [
-      { type: 'branch', condition: 'stat:reputation>=55', then: 'final_tower', otherwise: 'final_layflat' }
+      { type: 'branch', condition: 'stat:mental>=70 && flag:route_balance>=3 && stat:reputation<85', then: 'final_layflat', otherwise: 'final_tower' }
     ]
   },
 

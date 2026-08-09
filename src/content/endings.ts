@@ -187,20 +187,5 @@ export const endings: Record<string, Ending> = {
     id: 'end_broker',
     title: '「学术掮客」',
     description: '你的论文不算多,但你认识的人很多。项目、评审、人情——象牙塔的社会学,你玩得转。'
-  },
-  end_industry: {
-    id: 'end_industry',
-    title: '「转身向海」',
-    description: '你离开了象牙塔,在企业研究院做到了总监。实验室的灯,换成了写字楼的灯。人生何处不是实验。'
-  },
-  end_work: {
-    id: 'end_work',
-    title: '「平凡之路」',
-    description: '没有惊心动魄的学术生涯,你过着普通上班族的生活。偶尔想起大学实验室的日子,你会笑一笑。'
-  },
-  end_dropout: {
-    id: 'end_dropout',
-    title: '「折戟象牙塔」',
-    description: '象牙塔的楼梯,有些人的名字,永远停在了半途。但你试过了——这本身,就已经比很多人勇敢。'
   }
 }
