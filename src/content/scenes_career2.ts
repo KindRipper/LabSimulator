@@ -125,7 +125,7 @@ export const careerScenes2: Record<string, Scene> = {
     nodes: [
       { type: 'line', line: { text: '出站前半年,你才勉强凑齐数据。报告写得仓促,评审专家们皱起了眉头。' } },
       { type: 'line', line: { text: '学院里流传着博后延期的新政策。而企业研究院的猎头,已经第三次给你发消息了。' } },
-      { type: 'effects', effects: { flags: { careerIndustry: true } }, next: 'postdoc_settle_fail2' }
+      { type: 'effects', effects: {}, next: 'postdoc_settle_fail2' }
     ]
   },
 
@@ -314,7 +314,7 @@ export const careerScenes2: Record<string, Scene> = {
     nodes: [
       { type: 'line', line: { text: '论文差一篇,项目差一项。评审委员会礼貌地告诉你:不再续聘。' } },
       { type: 'line', line: { text: '办公桌上那盆绿萝,是你入职时买的。你把它抱了起来,连同纸箱一起搬下楼。' } },
-      { type: 'effects', effects: { flags: { careerIndustry: true } }, next: 'lecturer_settle_fail2' }
+      { type: 'effects', effects: {}, next: 'lecturer_settle_fail2' }
     ]
   },
 
@@ -496,7 +496,7 @@ export const careerScenes2: Record<string, Scene> = {
     nodes: [
       { type: 'line', line: { text: '「论文代表作偏弱,建议下一年再报。」评审意见,和去年几乎一模一样。' } },
       { type: 'line', line: { text: '八年了。你坐在办公室里,把评审意见单折了又折。' } },
-      { type: 'effects', effects: { flags: { careerIndustry: true } }, next: 'associate_settle_fail2' }
+      { type: 'effects', effects: {}, next: 'associate_settle_fail2' }
     ]
   },
 

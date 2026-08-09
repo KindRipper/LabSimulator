@@ -6,22 +6,13 @@ export function validateContent(data: GameData): string[] {
   const warnings: string[] = []
   const writtenFlags = new Set<string>()
   const readFlags = new Set<string>()
-  // These values are consumed by runtime setup or retained as terminal-route metadata,
-  // rather than by the content condition language.
-  const runtimeFlags = new Set([
-    'projectId',
-    'insight',
-    'stageFailed',
-    'paperCount',
-    'bestJournal',
-    'lastEnding',
-    'miniEnding',
-    'careerDropout',
-    'careerIndustry'
-  ])
+  // These two flags have concrete non-condition consumers:
+  // game.ts creates the selected project from projectId, and
+  // researchEngine.ts consumes then clears insight on research actions.
+  const runtimeFlags = new Set(['projectId', 'insight'])
 
   const collectReads = (condition: string) => {
-    for (const match of condition.matchAll(/\bflag:([A-Za-z_][\w-]*)/g)) {
+    for (const match of condition.matchAll(/\bflag:([\w.-]+)/g)) {
       readFlags.add(match[1])
     }
   }

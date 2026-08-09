@@ -295,6 +295,21 @@ describe('game store save checkpoints', () => {
     expect(store.stateData.flags.stageFailed).toBe(true)
   })
 
+  it('does not duplicate ending state into unread semantic flags', () => {
+    const store = startAtFirstTurn()
+    store.advanceStage('graduate')
+    expect(playUntilStable(store)).toBe('turn')
+    store.stateData.quarter = 4
+    store.stateData.actionsLeft = 0
+    store.stateData.papers = []
+
+    store.ensureSettlement()
+    expect(playUntilStable(store)).toBe('ending')
+
+    expect(store.stateData.flags.lastEnding).toBeUndefined()
+    expect(store.stateData.flags.careerDropout).toBeUndefined()
+  })
+
   it('keeps the remaining actions in the final quarter before forced settlement', () => {
     const store = startAtFirstTurn()
     store.stateData.quarter = 12

@@ -94,4 +94,77 @@ describe('bundled content integrity', () => {
 
     expect(validateContent(fixture)).toContain('flag orphaned_choice is written but never read')
   })
+
+  it('uses the condition grammar when matching dotted flag reads', () => {
+    const fixture = structuredClone(data)
+    fixture.scenes.dotted_flag_writer = {
+      id: 'dotted_flag_writer',
+      nodes: [
+        {
+          type: 'effects',
+          effects: { flags: { 'route.integrity': 1 } },
+          next: 'end'
+        }
+      ]
+    }
+    fixture.scenes.dotted_flag_reader = {
+      id: 'dotted_flag_reader',
+      nodes: [
+        {
+          type: 'branch',
+          condition: 'flag:route.integrity>=1',
+          then: 'end',
+          otherwise: 'end'
+        }
+      ]
+    }
+
+    expect(validateContent(fixture)).not.toContain('flag route.integrity is written but never read')
+  })
+
+  it('does not whitelist semantic flags that have no runtime consumer', () => {
+    const fixture = structuredClone(data)
+    fixture.scenes.unconsumed_semantic_flags = {
+      id: 'unconsumed_semantic_flags',
+      nodes: [
+        {
+          type: 'effects',
+          effects: {
+            flags: {
+              lastEnding: 'end_probe',
+              miniEnding: 'mini_probe',
+              careerDropout: true,
+              careerIndustry: true
+            }
+          },
+          next: 'end'
+        }
+      ]
+    }
+
+    expect(validateContent(fixture)).toEqual(expect.arrayContaining([
+      'flag lastEnding is written but never read',
+      'flag miniEnding is written but never read',
+      'flag careerDropout is written but never read',
+      'flag careerIndustry is written but never read'
+    ]))
+  })
+
+  it('exempts only flags with concrete non-condition runtime consumers', () => {
+    const fixture = structuredClone(data)
+    fixture.scenes.runtime_consumed_flags = {
+      id: 'runtime_consumed_flags',
+      nodes: [
+        {
+          type: 'effects',
+          effects: { flags: { projectId: 'proj_wash', insight: true } },
+          next: 'end'
+        }
+      ]
+    }
+
+    const warnings = validateContent(fixture)
+    expect(warnings).not.toContain('flag projectId is written but never read')
+    expect(warnings).not.toContain('flag insight is written but never read')
+  })
 })

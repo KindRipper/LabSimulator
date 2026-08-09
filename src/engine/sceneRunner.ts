@@ -1,4 +1,4 @@
-import type { Choice, EffectMap, GameStateData, Scene, SceneNode } from './types'
+import type { Choice, GameStateData, Scene, SceneNode } from './types'
 import { evalCondition } from './conditions'
 import { applyEffects } from './state'
 
@@ -74,8 +74,4 @@ function resolveTarget(scene: Scene, raw: string): string {
   if (t === '' || t === '.') return scene.id
   if (t === 'end' || t === 'title') return t
   return t
-}
-
-export function makeEndingEffect(endingId: string): EffectMap {
-  return { flags: { miniEnding: endingId } }
 }

@@ -119,7 +119,7 @@ export const careerScenes: Record<string, Scene> = {
     nodes: [
       { type: 'line', line: { text: '论文在最后一周勉强赶完,字体大小混乱,图表全是截图。' } },
       { type: 'line', line: { text: '评委们交换了一个意味深长的眼神。答辩,惊险通过。' } },
-      { type: 'effects', effects: { flags: { careerDropout: true } }, next: 'grad_settle_fail2' }
+      { type: 'effects', effects: {}, next: 'grad_settle_fail2' }
     ]
   },
 
@@ -246,7 +246,7 @@ export const careerScenes: Record<string, Scene> = {
         }
       },
       { type: 'line', line: { text: '你盯着实验室的天花板,想了很久很久。' } },
-      { type: 'effects', effects: { flags: { careerIndustry: true } }, next: 'master_settle_fail2' }
+      { type: 'effects', effects: {}, next: 'master_settle_fail2' }
     ]
   },
 
@@ -393,7 +393,7 @@ export const careerScenes: Record<string, Scene> = {
     nodes: [
       { type: 'line', line: { text: '第二十八季度,也是第七年。你的实验数据依旧稀碎,导师的耐心到了极限。' } },
       { type: 'line', line: { text: '「要不……你再想想别的出路?」导师说得委婉,你听得刺耳。' } },
-      { type: 'effects', effects: { flags: { careerDropout: true } }, next: 'phd_settle_drop2' }
+      { type: 'effects', effects: {}, next: 'phd_settle_drop2' }
     ]
   },
 

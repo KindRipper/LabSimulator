@@ -124,7 +124,6 @@ export const useGameStore = defineStore('game', () => {
           const data = getContent()
           const mini = Boolean(data.miniEndings[endingId])
           ended.value = { endingId, mini }
-          stateData.value.flags['lastEnding'] = endingId
           // 记录小结局路线(供大结局结算参考)
           if (mini) {
             const miniEnd = data.miniEndings[endingId]

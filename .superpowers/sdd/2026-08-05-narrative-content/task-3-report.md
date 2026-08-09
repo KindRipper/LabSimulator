@@ -6,7 +6,7 @@ DONE
 
 ## Commit
 
-This report is included in the Task 3 commit with subject `content: add career milestones and reduce meeting repetition`.
+This report covers the Task 3 commit `content: add career milestones and reduce meeting repetition` and its Review 2 follow-up `fix: validate unread narrative flags accurately`.
 
 ## Implemented
 
@@ -18,9 +18,17 @@ This report is included in the Task 3 commit with subject `content: add career m
 - Changed quarter orchestration so a milestone plays directly and skips the generic meeting unless its own transition explicitly targets `meeting`.
 - Kept the generic meeting as fallback on ordinary quarters and suppresses a third consecutive generic appearance.
 - Preserved event completion, pending event actions, legacy pending-quarter-story recovery, stable-turn autosaves, and stage settlement ordering.
-- Extended content validation to diagnose flags written by scene effects, choices, or event actions but never read by a condition. Known engine and terminal metadata flags are excluded from false positives.
+- Extended content validation to diagnose flags written by scene effects, choices, or event actions but never read by a condition. Only engine flags with concrete non-condition consumers are excluded from false positives.
 - Reused existing backgrounds and the canonical cast; no image assets were added.
 - Did not modify `progress.md`.
+
+## Review 2 Corrections
+
+- Removed the unconsumed `lastEnding` write from the store; `ended` and `miniEndings` remain the authoritative ending state.
+- Removed the unused `makeEndingEffect()` helper and its `miniEnding` flag write.
+- Removed all `careerDropout` and `careerIndustry` content writes while preserving their scene-to-scene settlement transitions.
+- Reduced validator runtime exemptions to `projectId` and `insight` only. Their non-condition consumers are concrete: `game.ts` reads `projectId` to create the selected project, while `researchEngine.ts` reads and clears `insight` on the next research action.
+- Aligned unread-flag extraction with the condition grammar's `[\w.-]+` flag names, so dotted flags such as `route.integrity` are recognized as one identifier.
 
 ## TDD Evidence
 
@@ -29,12 +37,14 @@ This report is included in the Task 3 commit with subject `content: add career m
 - Targeted GREEN: the same command passed 3/3 files and 31/31 tests.
 - Full-regression RED: the first full run passed 162/163 tests and exposed a balanced-route postdoc project ending one submit short at the maximum quarter.
 - Regression GREEN: milestone effect tuning preserved the production balance gate without changing stage constants or weakening the test; `tests/integration/progressionBalance.test.ts` passed 5/5.
+- Review 2 RED: targeted tests produced three expected failures for dotted flag matching, invalid semantic-flag exemptions, and duplicated ending flags.
+- Review 2 targeted GREEN: `tests/content/contentIntegrity.test.ts` and `tests/stores/gameStore.test.ts` passed 24/24 assertions.
 
 ## Verification
 
-- Full: `npm.cmd run test:run` — 15/15 files passed, 163/163 tests passed.
+- Full: `npm.cmd run test:run` — 15/15 files passed, 167/167 tests passed.
 - Build: `npm.cmd run build` — succeeded; 72 modules transformed.
-- Bundled validator: zero warnings; warning output appears only in deliberate negative tests for malformed conditions and an orphaned flag.
+- Bundled validator: zero warnings; warning output appears only in deliberate negative tests for malformed conditions and unread semantic flags.
 - Static milestone scan: exactly the 25 IDs enumerated by the brief are present under the `{stage}_q_{quarter}` convention.
 - Static scope scan: no production references to `undergrad_q_13`, `undergrad_q_16`, `motivated`, `grantApplied`, Task 5 route flags, or `flagDeltas`.
 
