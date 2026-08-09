@@ -29,7 +29,7 @@ export interface TurnResult {
   logs: string[]
   /** 触发的事件场景 id(需要切入场景播放),无则继续回合 */
   eventSceneId?: string
-  /** 学期结算事件(学期推进),由调用方处理存档与新状态 */
+  /** 季度结算事件(季度推进),由调用方处理存档与新状态 */
   quarterEnded: boolean
   /** 阶段完成(满足晋升条件),进入结算 */
   stageComplete: boolean
@@ -46,7 +46,7 @@ export function useAction(
   const result: TurnResult = { logs, quarterEnded: false, stageComplete: false }
 
   if (state.actionsLeft <= 0) {
-    logs.push('本学期的行动点已用完')
+    logs.push('本季度的行动点已用完')
     return result
   }
 
@@ -111,7 +111,7 @@ export function useAction(
     }
   }
 
-  // 学期结算
+  // 季度结算
   if (state.actionsLeft <= 0) {
     result.quarterEnded = true
   }
@@ -208,7 +208,7 @@ export function checkStageComplete(state: GameStateData, data: GameData): boolea
   return getStageMetrics(state).papers >= need
 }
 
-/** 学期结算:进入下一学期 */
+/** 季度结算:进入下一季度 */
 export function nextQuarter(state: GameStateData): void {
   state.quarter += 1
   state.actionsLeft = state.actionPoints

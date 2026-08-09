@@ -40,6 +40,7 @@ interface SimulationResult {
   terminalStage: StageId
   minMental: number
   minMoney: number
+  transitions: string[]
 }
 
 interface StrategyController {
@@ -244,6 +245,7 @@ function simulate(strategy: Strategy): SimulationResult {
   let minMoney = Number.POSITIVE_INFINITY
   let finalEndingId: string | null = null
   let exitedBeforeFinal = false
+  const transitions: string[] = []
 
   const observeResources = () => {
     minMental = Math.min(minMental, store.stateData.stats.mental)
@@ -266,6 +268,19 @@ function simulate(strategy: Strategy): SimulationResult {
 
     if (store.stateData.phase !== 'turn') stabilize(store, actionCount)
     observeResources()
+
+    const latestPaper = store.stateData.papers.at(-1)
+    const transition = [
+      `stage=${store.stateData.stage}`,
+      `quarter=${store.stateData.quarter}`,
+      `scene=${store.currentSceneId}`,
+      `action=${action}`,
+      `project=${def?.id ?? 'none'}`,
+      `paper=${latestPaper ? `${latestPaper.projectId}:${latestPaper.journal}` : 'none'}`,
+      `ending=${store.ended?.endingId ?? 'none'}`
+    ].join(' ')
+    transitions.push(transition)
+    if (transitions.length > 20) transitions.shift()
 
     if (!store.ended) continue
 
@@ -307,7 +322,8 @@ function simulate(strategy: Strategy): SimulationResult {
     exitedBeforeFinal,
     terminalStage: store.stateData.stage,
     minMental,
-    minMoney
+    minMoney,
+    transitions
   }
 }
 
@@ -366,5 +382,12 @@ describe('deterministic progression balance', () => {
     const endings = [focused, balanced, neglectful].flatMap((result) => result.stageEndings)
     expect(endings.some((ending) => ORDINARY_STAGE_ENDINGS.has(ending)), endings.join(',')).toBe(true)
     expect(endings.some((ending) => HONOR_STAGE_ENDINGS.has(ending)), endings.join(',')).toBe(true)
+  })
+
+  it('retains a bounded diagnostic transition transcript for every strategy', () => {
+    for (const result of [focused, balanced, neglectful]) {
+      expect(result.transitions.length, summary(result)).toBeGreaterThan(0)
+      expect(result.transitions.at(-1), summary(result)).toContain(`stage=${result.terminalStage}`)
+    }
   })
 })

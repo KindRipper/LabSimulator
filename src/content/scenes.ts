@@ -428,7 +428,7 @@ export const scenes: Record<string, Scene> = {
         type: 'line',
         line: {
           speaker: 'senior',
-          text: '这季度表现不错,保持下去。等新学期,新来的师弟师妹就要靠你带了。'
+          text: '这季度表现不错,保持下去。等下季度,新来的师弟师妹就要靠你带了。'
         }
       },
       { type: 'line', line: { text: '第 4 季度,开始了。' } },

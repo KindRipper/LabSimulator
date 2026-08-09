@@ -236,11 +236,11 @@ export interface GameStateData {
   finalEndingId?: string
   /** 当前模式 */
   phase: GamePhase
-  /** 阶段内学期序号(从 1 起) */
+  /** 阶段内季度序号(从 1 起) */
   quarter: number
-  /** 本学期剩余行动点 */
+  /** 本季度剩余行动点 */
   actionsLeft: number
-  /** 每学期行动点上限 */
+  /** 每季度行动点上限 */
   actionPoints: number
   /** 进行中的课题 */
   projects: ProjectState[]
