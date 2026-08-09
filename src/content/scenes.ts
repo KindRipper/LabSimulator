@@ -566,12 +566,11 @@ export const scenes: Record<string, Scene> = {
     id: 'ev_device_grabbed_scene',
     bg: 'lab_room',
     nodes: [
-      { type: 'line', line: { text: '你抱着样品走进仪器室,发现离心机已经被师兄占了。' } },
+      { type: 'line', line: { text: '你抱着样品走进仪器室,发现离心机已经被实验室同伴占了。' } },
       {
         type: 'line',
         line: {
-          speaker: 'senior',
-          text: '「师兄在做毕业设计,急用。你的样品?先排队吧,大概三天后轮到你。」'
+          text: '「这组连续实验急用。你的样品先排队吧,大概三天后轮到你。」对方解释道。'
         }
       },
       { type: 'line', line: { text: '三天后。你的样品,已经在室温下变质了。' } },
@@ -656,11 +655,10 @@ export const scenes: Record<string, Scene> = {
       {
         type: 'line',
         line: {
-          speaker: 'senior',
-          text: '我这周请假回家,实验你自己盯着点。仪器操作说明书在第三个抽屉,出问题打师兄电话。'
+          text: '实验室同伴这周请假回家,临走前请你照看实验,并把仪器操作说明书留在第三个抽屉。'
         }
       },
-      { type: 'line', line: { text: '师姐不在,实验室的重担压到了你身上。' } },
+      { type: 'line', line: { text: '搭档不在,实验室的重担压到了你身上。' } },
       {
         type: 'choice',
         choices: [
@@ -670,7 +668,7 @@ export const scenes: Record<string, Scene> = {
             goto: 'ev_mate_leave_done'
           },
           {
-            text: '给师兄打电话,请他远程指导',
+            text: '联系搭档,请对方远程指导',
             effects: { stats: { network: 2 } },
             goto: 'ev_mate_leave_done'
           },
@@ -688,7 +686,7 @@ export const scenes: Record<string, Scene> = {
     id: 'ev_mate_leave_done',
     bg: 'lab_room',
     nodes: [
-      { type: 'line', line: { text: '一周后,师姐回来了,实验室一切照旧。你松了口气。' } },
+      { type: 'line', line: { text: '一周后,搭档回来了,实验室一切照旧。你松了口气。' } },
       { type: 'end' }
     ]
   },

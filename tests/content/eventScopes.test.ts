@@ -2,7 +2,7 @@ import { beforeAll, describe, expect, it } from 'vitest'
 import { loadContent } from '../../src/content'
 import { events } from '../../src/content/events'
 import { createInitialState } from '../../src/engine/state'
-import { isEventEligible } from '../../src/engine/turnEngine'
+import { applyEventActions, isEventEligible } from '../../src/engine/turnEngine'
 import type { GameData, RandomEventDef, StageId } from '../../src/engine/types'
 import { validateContent } from '../../src/mods/validation'
 
@@ -73,5 +73,45 @@ describe('random event career-stage scopes', () => {
     } as unknown as RandomEventDef
 
     expect(validateContent(fixture)).toContain('event invalid_scope has unknown stage retired')
+  })
+
+  it('turns a professor funding cut into project delay without charging personal money', () => {
+    const state = createInitialState()
+    state.stage = 'professor'
+    state.projects = [{
+      projectId: 'proj_prof_center',
+      stageIndex: 0,
+      progress: 50,
+      frozen: 0,
+      authorRank: 1,
+      reviewRound: 0,
+      reviewStatus: 'not_submitted',
+      currentJournal: 'A',
+      done: false
+    }]
+    const moneyBefore = state.stats.money
+
+    applyEventActions(state, data, events.ev_funding_cut.actions)
+
+    expect(events.ev_funding_cut.actions).toEqual([{ op: 'regressProject', amount: 12 }])
+    expect(state.stats.money).toBe(moneyBefore)
+    expect(state.projects[0].progress).toBe(38)
+  })
+
+  it('keeps shared event copy neutral across student and postdoc scopes', () => {
+    const sceneIds = [
+      'ev_device_grabbed_scene',
+      'ev_mate_leave_scene',
+      'ev_mate_leave_done',
+      'ev_group_rivalry_scene',
+      'ev_group_rivalry_private'
+    ]
+    const copy = sceneIds.flatMap((sceneId) => data.scenes[sceneId].nodes.flatMap((node) => {
+      if (node.type === 'line') return [node.line.text]
+      if (node.type === 'choice') return node.choices.map((choice) => choice.text)
+      return []
+    })).join('\n')
+
+    expect(copy).not.toMatch(/师兄|师姐|毕业设计|当场拆穿他|找他谈|他讪讪/)
   })
 })

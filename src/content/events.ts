@@ -59,7 +59,7 @@ export const events: Record<string, RandomEventDef> = {
     once: false,
     trigger: { stages: ['master', 'phd', 'postdoc', 'lecturer', 'associate', 'professor'] },
     sceneId: 'ev_funding_cut_scene',
-    actions: [{ op: 'modifyStat', stat: 'money', delta: -12 }]
+    actions: [{ op: 'regressProject', amount: 12 }]
   },
   ev_mate_leave: {
     id: 'ev_mate_leave',

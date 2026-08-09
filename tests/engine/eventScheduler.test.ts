@@ -145,6 +145,18 @@ describe('event scheduler', () => {
     expect(state.eventTriggeredQuarter).toBeNull()
   })
 
+  it('rejects a JSON mod event whose stages field is not an array without throwing', () => {
+    const state = createInitialState()
+    const malformed = event('malformed', {
+      trigger: { stages: {} }
+    } as unknown as Partial<RandomEventDef>)
+    const trace = tracedRng([])
+
+    expect(scheduleEvent(state, gameData({ malformed }), trace.rng)).toBeNull()
+    expect(trace.consumed).toEqual([])
+    expect(state.eventTriggeredQuarter).toBeNull()
+  })
+
   it('records event history only after selection and never repeats once events', () => {
     const state = createInitialState()
     const data = gameData({ once_event: event('once_event', { once: true }) })

@@ -412,11 +412,10 @@ export const careerScenes: Record<string, Scene> = {
     id: 'ev_group_rivalry_scene',
     bg: 'lab_room',
     nodes: [
-      { type: 'line', line: { text: '组会照例变成了比稿会。同门把你上周的实验数据,换了个说法汇报给导师。' } },
+      { type: 'line', line: { text: '项目讨论照例变成了比稿会。合作同事把你上周的实验数据,换了个说法拿去汇报。' } },
       {
         type: 'line',
         line: {
-          speaker: 'senior',
           text: '「我这边进展不错,顺便把 XXX 方向的对照组也跑了。」——那明明是你的工作。'
         }
       },
@@ -424,12 +423,12 @@ export const careerScenes: Record<string, Scene> = {
         type: 'choice',
         choices: [
           {
-            text: '当场拆穿他,把原始数据摆出来',
+            text: '当场指出归属问题,把原始数据摆出来',
             effects: { stats: { research: 2, network: -3 } },
             goto: 'ev_group_rivalry_faceoff'
           },
           {
-            text: '会后私下找他谈,点到为止',
+            text: '会后私下沟通,点到为止',
             effects: { stats: { network: 2 } },
             goto: 'ev_group_rivalry_private'
           },
@@ -457,7 +456,7 @@ export const careerScenes: Record<string, Scene> = {
     id: 'ev_group_rivalry_private',
     bg: 'lab_room',
     nodes: [
-      { type: 'line', line: { text: '「下次汇报,把你自己的部分说清楚,我那份别碰。」他讪讪点头。' } },
+      { type: 'line', line: { text: '「下次汇报,把你自己的部分说清楚,我那份别碰。」对方讪讪点头。' } },
       { type: 'line', line: { text: '没有撕破脸,但大家都心知肚明。' } },
       { type: 'end' }
     ]

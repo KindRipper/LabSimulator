@@ -193,7 +193,10 @@ export function scheduleEvent(
 
 /** 不含随机概率的事件先决条件，便于内容校验和确定性测试。 */
 export function isEventEligible(state: GameStateData, event: RandomEventDef): boolean {
-  if (event.trigger.stages && !event.trigger.stages.includes(state.stage)) return false
+  const eventStages = event.trigger.stages
+  if (eventStages !== undefined) {
+    if (!Array.isArray(eventStages) || !eventStages.includes(state.stage)) return false
+  }
   if (event.once && state.eventHistory.includes(event.id)) return false
   return event.trigger.conditions?.every((condition) => evalCondition(condition, state)) ?? true
 }
