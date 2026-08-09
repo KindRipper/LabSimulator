@@ -1,6 +1,15 @@
 import { beforeEach, describe, expect, it } from 'vitest'
 import { getContent, loadContent } from '../../src/content'
-import { experimentMoneyCost } from '../../src/engine/balance'
+import {
+  DIFFICULTY_PROGRESS_PENALTY,
+  LOW_MENTAL_PROGRESS_MULTIPLIER,
+  LOW_MENTAL_THRESHOLD,
+  MIN_RESEARCH_PROGRESS,
+  RESEARCH_PROGRESS_BASE,
+  RESEARCH_PROGRESS_STAT_SCALE,
+  STUDY_INSIGHT_BONUS,
+  experimentMoneyCost
+} from '../../src/engine/balance'
 import { isResearchAction, requiredAction } from '../../src/engine/researchEngine'
 import { getStageMetrics } from '../../src/engine/stageEngine'
 import type { ActionType, Choice, ProjectDef, StageId } from '../../src/engine/types'
@@ -56,6 +65,7 @@ interface TranscriptEntry {
   paper?: string
   miniEnding?: string
   finalEnding?: string
+  eventId?: string
 }
 
 interface RouteResult {
@@ -70,12 +80,24 @@ function transcriptTail(entries: TranscriptEntry[]): string {
 }
 
 function preferredProject(stage: StageId, route: RouteKind): string | undefined {
-  if (route !== 'research-star') return undefined
-  return {
-    postdoc: 'proj_postdoc_top',
-    associate: 'proj_assoc_top',
-    professor: 'proj_prof_cross'
-  }[stage]
+  const projects: Partial<Record<StageId, Record<RouteKind, string>>> = {
+    postdoc: {
+      'research-star': 'proj_postdoc_top',
+      'network-first': 'proj_postdoc_ind',
+      balanced: 'proj_postdoc_ind'
+    },
+    associate: {
+      'research-star': 'proj_assoc_top',
+      'network-first': 'proj_assoc_nsfc',
+      balanced: 'proj_assoc_nsfc'
+    },
+    professor: {
+      'research-star': 'proj_prof_cross',
+      'network-first': 'proj_prof_center',
+      balanced: 'proj_prof_center'
+    }
+  }
+  return projects[stage]?.[route]
 }
 
 function routeChoice(route: RouteKind, stage: StageId, choices: Choice[]): Choice {
@@ -98,9 +120,10 @@ function routeChoice(route: RouteKind, stage: StageId, choices: Choice[]): Choic
         + (deltas.route_collaboration ?? 0) * 10
         + (choice.effects?.stats?.network ?? 0)
     }
-    return (deltas.route_balance ?? 0) * 100
+    return (deltas.route_balance ?? 0) * 1000
       + (deltas.route_collaboration ?? 0) * 10
-      - Math.max(0, deltas.route_mentorship ?? 0) * 5
+      - Math.max(0, deltas.route_integrity ?? 0) * 100
+      - (deltas.route_mentorship ?? 0) * 2000
   }
   return [...choices].sort((a, b) => score(b) - score(a))[0]
 }
@@ -138,25 +161,65 @@ function stabilizeRoute(
   throw new Error(`route did not stabilize; last transitions:\n${transcriptTail(transcript)}`)
 }
 
+function projectedResearchProgress(
+  store: ReturnType<typeof useGameStore>,
+  def: ProjectDef
+): number {
+  const state = store.stateData
+  const mentalFactor = state.stats.mental < LOW_MENTAL_THRESHOLD
+    ? LOW_MENTAL_PROGRESS_MULTIPLIER
+    : 1
+  const insightFactor = state.flags.insight ? 1 + STUDY_INSIGHT_BONUS : 1
+  const base = Math.max(
+    MIN_RESEARCH_PROGRESS,
+    RESEARCH_PROGRESS_BASE - def.difficulty * DIFFICULTY_PROGRESS_PENALTY
+  )
+  return Math.round(
+    base * (1 + state.stats.research / RESEARCH_PROGRESS_STAT_SCALE) * mentalFactor * insightFactor
+  )
+}
+
+function fillerAction(route: RouteKind, store: ReturnType<typeof useGameStore>): ActionType {
+  if (route === 'network-first') return 'social'
+  if (route === 'research-star') return store.stateData.stats.mental < 80 ? 'rest' : 'study'
+  const actions: Array<[keyof typeof store.stateData.stats, ActionType]> = [
+    ['research', 'study'], ['network', 'social'], ['mental', 'rest'], ['money', 'work']
+  ]
+  return actions.reduce((lowest, candidate) =>
+    store.stateData.stats[candidate[0]] < store.stateData.stats[lowest[0]] ? candidate : lowest
+  )[1]
+}
+
+function actionRng(
+  store: ReturnType<typeof useGameStore>,
+  def: ProjectDef | undefined,
+  action: ActionType,
+  triggerEvent: boolean,
+  selectLastEvent: boolean
+): () => number {
+  const active = store.stateData.projects.find((project) => !project.done)
+  const resolvesReview = action === 'submit'
+    && active !== undefined
+    && def !== undefined
+    && def.stages[active.stageIndex] === 'submit'
+    && active.progress + projectedResearchProgress(store, def) >= 100
+  if (triggerEvent) {
+    const selection = selectLastEvent ? 0.999 : 0
+    return sequenceRng(resolvesReview ? [0, 0, selection] : [0, selection], 0.99)
+  }
+  return sequenceRng(resolvesReview ? [0, 0.99] : [0.99], 0.99)
+}
+
 function runRoute(route: RouteKind): RouteResult {
   installLocalStorage()
   const data = getContent()
   const store = useGameStore()
   const transcript: TranscriptEntry[] = []
   const visitedStages: StageId[] = []
-  const suppressEvents = sequenceRng([], 0.99)
+  const eventStages = new Set<StageId>()
+  const eventQuarters = new Set<string>()
 
   store.startNewGame()
-  if (route === 'research-star') {
-    Object.assign(store.stateData.stats, { research: 100, network: 60, mental: 100, money: 100, reputation: 50 })
-    Object.assign(store.stateData.flags, { route_integrity: 3, route_mentorship: 2 })
-  } else if (route === 'network-first') {
-    Object.assign(store.stateData.stats, { research: 100, network: 90, mental: 100, money: 100, reputation: 0 })
-    Object.assign(store.stateData.flags, { route_integrity: -5, route_mentorship: -10 })
-  } else {
-    Object.assign(store.stateData.stats, { research: 100, network: 10, mental: 100, money: 100, reputation: 0 })
-    Object.assign(store.stateData.flags, { route_integrity: -5, route_mentorship: -10, route_balance: 3 })
-  }
   expect(stabilizeRoute(store, route, transcript), transcriptTail(transcript)).toBe('turn')
 
   const titleEntries = transcript.filter((entry) => entry.sceneId === 'undergrad_intro').length
@@ -174,7 +237,7 @@ function runRoute(route: RouteKind): RouteResult {
       const stagePapers = getStageMetrics(state).papers
       let active = state.projects.find((project) => !project.done)
 
-      if (!active && stagePapers < requiredPapers && state.quarter >= Math.max(1, targetQuarter - 3)) {
+      if (!active && stagePapers < requiredPapers) {
         const published = new Set(state.papers.map((paper) => paper.projectId))
         const preferred = preferredProject(state.stage, route)
         const project = (preferred && !published.has(preferred) ? data.projects[preferred] : undefined)
@@ -197,16 +260,42 @@ function runRoute(route: RouteKind): RouteResult {
       const def = active ? data.projects[active.projectId] : undefined
       if (active && def) {
         action = nextJourneyAction(store, def)
-        if (def.stages[active.stageIndex] === 'submit' && state.quarter < targetQuarter) {
-          action = 'rest'
+        const publishingRequiredPaper = def.stages[active.stageIndex] === 'submit'
+          && stagePapers === requiredPapers - 1
+        if (publishingRequiredPaper && state.quarter < targetQuarter) {
+          action = fillerAction(route, store)
         }
-        if (isResearchAction(action)) active.progress = 99
+      } else {
+        action = fillerAction(route, store)
       }
       const paperCount = state.papers.length
-      const resolvesReview = active && def
-        && action === 'submit'
-        && def.stages[active.stageIndex] === 'submit'
-      store.doAction(action, resolvesReview ? sequenceRng([0, 0.99], 0.99) : suppressEvents)
+      const afterPostdoc = expectedStages.indexOf(state.stage) > expectedStages.indexOf('postdoc')
+      const eventQuarter = `${state.stage}:${state.quarter}`
+      const integrity = typeof state.flags.route_integrity === 'number'
+        ? state.flags.route_integrity
+        : 0
+      const triggerEvent = afterPostdoc
+        && (route === 'network-first'
+          ? !eventQuarters.has(eventQuarter)
+          : route === 'balanced'
+            ? ((state.stage === 'lecturer')
+                || (state.stage === 'professor' && integrity >= 3))
+              && !eventQuarters.has(eventQuarter)
+            : eventStages.size === 0)
+      store.doAction(action, actionRng(store, def, action, triggerEvent, route !== 'research-star'))
+      const event = triggerEvent
+        ? Object.values(data.events).find((candidate) => candidate.sceneId === store.currentSceneId)
+        : undefined
+      if (event) {
+        eventStages.add(state.stage)
+        eventQuarters.add(eventQuarter)
+        transcript.push({
+          stage: state.stage,
+          quarter: state.quarter,
+          sceneId: store.currentSceneId,
+          eventId: event.id
+        })
+      }
       if (state.papers.length > paperCount) {
         const paper = state.papers.at(-1)!
         transcript.push({
@@ -373,6 +462,7 @@ describe('deterministic full journey', () => {
     ['balanced', ['end_layflat', 'end_tower']]
   ] as const)('records a coherent %s route transcript', (route, allowedEndings) => {
     const result = runRoute(route)
+    const repeated = runRoute(route)
     const context = transcriptTail(result.transcript)
     expect(result.visitedStages, context).toEqual(expectedStages)
     expect(allowedEndings, context).toContain(result.finalEndingId)
@@ -384,6 +474,19 @@ describe('deterministic full journey', () => {
     expect(result.transcript.some((entry) => entry.paper), context).toBe(true)
     expect(result.transcript.some((entry) => entry.miniEnding), context).toBe(true)
     expect(result.transcript.some((entry) => entry.finalEnding), context).toBe(true)
+    expect(repeated.finalEndingId, context).toBe(result.finalEndingId)
+    expect(repeated.transcript, context).toEqual(result.transcript)
+    const careerEvents = result.transcript.filter((entry) => entry.eventId)
+    expect(careerEvents.length, context).toBeGreaterThan(0)
+    for (const entry of careerEvents) {
+      expect(getContent().events[entry.eventId!].trigger.stages, context).toContain(entry.stage)
+    }
+    const studentOnlyEvents = Object.values(getContent().events)
+      .filter((event) => event.trigger.stages?.every((stage) =>
+        expectedStages.indexOf(stage) <= expectedStages.indexOf('postdoc')
+      ))
+      .map((event) => event.id)
+    expect(careerEvents.some((entry) => studentOnlyEvents.includes(entry.eventId!)), context).toBe(false)
     expect(result.transcript.some((entry) => entry.lineText?.includes('学期')), context).toBe(false)
     expect(result.transcript.some((entry) =>
       expectedStages.indexOf(entry.stage) > expectedStages.indexOf('postdoc')
