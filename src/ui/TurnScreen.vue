@@ -288,6 +288,25 @@ function act(type: ActionType) {
 }
 
 @media (max-width: 380px) {
+  .turn-header {
+    flex-wrap: wrap;
+    gap: 8px 10px;
+    padding: 10px 12px;
+  }
+
+  .th-stage { flex: 1 1 auto; font-size: 15px; letter-spacing: 0.08em; }
+  .th-quarter { font-size: 13px; white-space: nowrap; }
+
+  .th-actions {
+    order: 2;
+    flex: 1 0 100%;
+    justify-content: center;
+    margin-left: 0;
+  }
+
+  .th-save { padding: 5px 9px; }
+  .turn-main { inset: 104px 0 0 0; }
+  .banner { top: 116px; }
   .action-panel { grid-template-columns: 1fr; }
 }
 </style>

@@ -18,4 +18,13 @@ describe('TurnScreen responsive action accessibility', () => {
       /@media \(max-width: 380px\)[\s\S]*?\.action-panel\s*\{\s*grid-template-columns: 1fr/
     )
   })
+
+  it('wraps and compacts the turn header below 380px without hiding its controls', () => {
+    const narrowRule = source.match(/@media \(max-width: 380px\)\s*\{([\s\S]*)\}\s*<\/style>/)?.[1]
+
+    expect(narrowRule).toMatch(/\.turn-header\s*\{[^}]*flex-wrap:\s*wrap/)
+    expect(narrowRule).toMatch(/\.turn-header\s*\{[^}]*padding:\s*10px 12px/)
+    expect(narrowRule).toMatch(/\.th-actions\s*\{[^}]*margin-left:\s*0/)
+    expect(narrowRule).toMatch(/\.turn-main\s*\{[^}]*inset:\s*104px 0 0 0/)
+  })
 })
