@@ -21,7 +21,7 @@ export const careerScenes: Record<string, Scene> = {
         type: 'line',
         line: {
           speaker: 'mentor',
-          text: '毕业设计好好做,别砸了我组的招牌。题目嘛……你之前那几个课题里选一个方向,收个尾。'
+          text: '毕业设计就接着钙钛矿方向做:把样品制备流程和仪器参数优化下来,别砸了我组的招牌。'
         }
       },
       { type: 'line', line: { text: '毕业年,开始了。' } },
@@ -197,6 +197,12 @@ export const careerScenes: Record<string, Scene> = {
     bg: 'lab_room',
     nodes: [
       { type: 'line', line: { text: '博士第一年。你拥有了自己的小课题和一台专属仪器。' } },
+      {
+        type: 'line',
+        line: {
+          text: '从硕士阶段的化学实验出发,你开始补上凝聚态物理与器件表征训练,把样品制备延伸到光电输运和界面机制。'
+        }
+      },
       {
         type: 'line',
         line: {

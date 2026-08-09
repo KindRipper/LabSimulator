@@ -347,6 +347,12 @@ export const careerScenes2: Record<string, Scene> = {
       {
         type: 'line',
         line: {
+          text: '你的主线仍是能源材料与器件;物理学院合作者带来的单分子输运,只作为验证界面机制的合作支线。'
+        }
+      },
+      {
+        type: 'line',
+        line: {
           speaker: 'dean',
           text: '副教授只是个开始。要上正高,国家基金、顶刊、学生培养,缺一不可。'
         }

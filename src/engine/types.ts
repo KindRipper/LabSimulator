@@ -156,6 +156,8 @@ export interface ProjectDef {
   reputationReward: number
   /** 流水线段顺序 */
   stages: PipelineStageId[]
+  /** 研究主题标签,用于校验职业主线与终局成果 */
+  tags?: ('energy-materials' | 'device' | 'theory' | 'industry' | 'breakthrough')[]
 }
 
 /** 课题运行时状态 */

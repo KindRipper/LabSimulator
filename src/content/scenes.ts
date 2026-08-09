@@ -194,17 +194,17 @@ export const scenes: Record<string, Scene> = {
         type: 'choice',
         choices: [
           {
-            text: '「洗涤剂对比实验」——入门简单,但能发普刊',
+            text: '「洗涤剂对比实验」——从配方基础入门,熟悉化学实验',
             effects: { flags: { projectId: 'proj_wash' } },
             goto: 'ch1_turn_start'
           },
           {
-            text: '「纳米材料合成与表征」——有挑战,但回报更高',
+            text: '「纳米材料合成与表征」——进阶材料制备,挑战更高',
             effects: { flags: { projectId: 'proj_nano' } },
             goto: 'ch1_turn_start'
           },
           {
-            text: '「领域综述」——不碰仪器,靠阅读与写作',
+            text: '「钙钛矿稳定性文献综述」——梳理器件失效问题,从阅读切入',
             effects: { flags: { projectId: 'proj_review' } },
             goto: 'ch1_turn_start'
           }
