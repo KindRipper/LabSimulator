@@ -114,6 +114,25 @@ describe('persistent choice consequences', () => {
     }
   })
 
+  it('reads every long-term route in the reachable final settlement graph', () => {
+    const reachable = new Set<string>()
+    const pending = ['final_settle']
+    const readFlags = new Set<string>()
+
+    while (pending.length > 0) {
+      const sceneId = pending.pop()!
+      if (reachable.has(sceneId)) continue
+      reachable.add(sceneId)
+      for (const node of data.scenes[sceneId].nodes) {
+        if (node.type !== 'branch') continue
+        for (const match of node.condition.matchAll(/flag:([\w.-]+)/g)) readFlags.add(match[1])
+        pending.push(node.then, node.otherwise)
+      }
+    }
+
+    expect([...readFlags]).toEqual(expect.arrayContaining([...ROUTE_FLAGS]))
+  })
+
   it('makes every random-event choice affect a long-term route', () => {
     const eventSceneIds = new Set(Object.values(data.events).map((event) => event.sceneId).filter(Boolean))
     const choices: Array<{ scene: Scene; text: string; flagDeltas?: Record<string, number> }> = []

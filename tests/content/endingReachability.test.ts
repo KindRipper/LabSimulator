@@ -7,7 +7,7 @@ import { useAction } from '../../src/engine/turnEngine'
 import type { GameData, GameStateData, ProjectDef } from '../../src/engine/types'
 import { validateContent } from '../../src/mods/validation'
 
-function finalEnding(data: GameData, overrides: Partial<GameStateData['stats']>, flags: GameStateData['flags']): string {
+function finalResult(data: GameData, overrides: Partial<GameStateData['stats']>, flags: GameStateData['flags']): { ending: string; lines: string[] } {
   const state = createInitialState()
   state.stage = 'professor'
   state.stats = { ...state.stats, ...overrides }
@@ -15,10 +15,12 @@ function finalEnding(data: GameData, overrides: Partial<GameStateData['stats']>,
 
   let sceneId = 'final_settle'
   let index = 0
+  const lines: string[] = []
   for (let steps = 0; steps < 40; steps += 1) {
     const result = advance(data.scenes[sceneId], state, index)
-    if (result.pending?.type === 'end') return result.pending.ending ?? ''
+    if (result.pending?.type === 'end') return { ending: result.pending.ending ?? '', lines }
     if (result.pending?.type === 'line') {
+      lines.push(result.pending.line?.text ?? '')
       sceneId = result.sceneId
       index = result.index + 1
       continue
@@ -28,6 +30,10 @@ function finalEnding(data: GameData, overrides: Partial<GameStateData['stats']>,
     index = result.index
   }
   throw new Error('final settlement did not terminate')
+}
+
+function finalEnding(data: GameData, overrides: Partial<GameStateData['stats']>, flags: GameStateData['flags']): string {
+  return finalResult(data, overrides, flags).ending
 }
 
 describe('professor final-ending reachability', () => {
@@ -55,6 +61,18 @@ describe('professor final-ending reachability', () => {
       'end_nobel',
       'end_tower'
     ])
+  })
+
+  it('keeps both collaboration routes in the tower ending while changing its epilogue', () => {
+    const stats = { reputation: 70, network: 40, mental: 50 }
+    const collaborative = finalResult(data, stats, { route_integrity: 1, route_collaboration: 3 })
+    const independent = finalResult(data, stats, { route_integrity: 1, route_collaboration: 2 })
+
+    expect(collaborative.ending).toBe('end_tower')
+    expect(independent.ending).toBe('end_tower')
+    expect(collaborative.lines).not.toEqual(independent.lines)
+    expect(collaborative.lines.join('')).toContain('共同')
+    expect(independent.lines.join('')).toContain('独自')
   })
 })
 

@@ -626,7 +626,25 @@ export const careerScenes: Record<string, Scene> = {
     id: 'final_tower',
     bg: 'night_campus',
     nodes: [
-      { type: 'line', line: { text: '你是一位受人尊敬的教授,课题经费稳定,学生遍布学界。' } },
+      { type: 'branch', condition: 'flag:route_collaboration>=3', then: 'final_tower_collaborative', otherwise: 'final_tower_independent' }
+    ]
+  },
+
+  final_tower_collaborative: {
+    id: 'final_tower_collaborative',
+    bg: 'night_campus',
+    nodes: [
+      { type: 'line', line: { text: '你是一位受人尊敬的教授,课题经费稳定,学生与合作者遍布学界。' } },
+      { type: 'line', line: { text: '象牙塔里,你们共同撑起了一方天地。这大概,就是大多数人的圆满。' } },
+      { type: 'end', ending: 'end_tower' }
+    ]
+  },
+
+  final_tower_independent: {
+    id: 'final_tower_independent',
+    bg: 'night_campus',
+    nodes: [
+      { type: 'line', line: { text: '你是一位受人尊敬的教授,课题经费稳定,独自守着清晰的研究方向。' } },
       { type: 'line', line: { text: '象牙塔里,有你的一方天地。这大概,就是大多数人的圆满。' } },
       { type: 'end', ending: 'end_tower' }
     ]

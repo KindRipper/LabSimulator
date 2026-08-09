@@ -381,4 +381,3 @@ git commit -m "test: establish deterministic progression balance gates"
 - At most one random event occurs per quarter.
 - Focused, balanced, and neglectful strategies produce meaningfully different outcomes.
 - `npm.cmd run test:run` and `npm.cmd run build` both exit 0.
-

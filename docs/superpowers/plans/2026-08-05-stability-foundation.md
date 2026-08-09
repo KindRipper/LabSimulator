@@ -370,4 +370,3 @@ Expected:
 - `stat:research>=25` is false at 24 and true at 25;
 - the integration test reaches a defined non-mini professor ending;
 - build succeeds and the worktree contains only intended changes.
-
