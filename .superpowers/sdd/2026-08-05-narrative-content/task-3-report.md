@@ -57,3 +57,13 @@ This report covers the Task 3 commit `content: add career milestones and reduce 
 - Verified loading a historical meeting with a pending quarterly story remains backward compatible.
 - Verified event actions apply exactly once before quarter progression, and autosaves update only after returning to a stable turn.
 - Verified stage settlement still wins over quarter advancement at eligible and forced boundaries.
+
+## Review 2 Re-review
+
+Clean. No Critical, Important, or Minor issues were found in
+`f99eccaa0a2c31f4b7a44b3f7af0f4710b3283c1..80f80530318864e4ecc22c2666b970216ac238e0`.
+
+- All production writes of the unread narrative and duplicated ending flags were removed.
+- The validator whitelist contains only `projectId` and `insight`, both of which have confirmed non-condition runtime consumers.
+- Dotted flag names are parsed consistently with the condition grammar and covered by a regression test.
+- Full verification passed: 15 test files and 167 tests, followed by a successful production build.
