@@ -112,7 +112,7 @@ describe('event scheduler', () => {
     const data = gameData({
       wrong_stage: event('wrong_stage', {
         weight: 100,
-        trigger: { stage: 'graduate' }
+        trigger: { stages: ['graduate'] }
       }),
       seen_once: event('seen_once', { weight: 100, once: true }),
       locked: event('locked', {
@@ -134,7 +134,7 @@ describe('event scheduler', () => {
     const state = createInitialState()
     state.eventHistory.push('seen_once')
     const data = gameData({
-      wrong_stage: event('wrong_stage', { trigger: { stage: 'graduate' } }),
+      wrong_stage: event('wrong_stage', { trigger: { stages: ['graduate'] } }),
       seen_once: event('seen_once', { once: true }),
       locked: event('locked', { trigger: { conditions: ['stat:research>=50'] } })
     })

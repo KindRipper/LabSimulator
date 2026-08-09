@@ -642,21 +642,9 @@ export const scenes: Record<string, Scene> = {
     id: 'ev_funding_cut_scene',
     bg: 'lab_room',
     nodes: [
-      {
-        type: 'line',
-        line: {
-          speaker: 'mentor',
-          text: '学院今年的经费拨得紧,课题组买试剂的预算,砍了三分之一。'
-        }
-      },
-      {
-        type: 'line',
-        line: {
-          speaker: 'senior',
-          text: '接下来实验省着点用,量具小心点刷。还有,别把样品浪费了。'
-        }
-      },
-      { type: 'line', line: { text: '你的钱包,也感受到了寒意。' } },
+      { type: 'line', line: { text: '学院通知:本年度实验经费统一缩减三分之一。' } },
+      { type: 'line', line: { text: '从试剂采购到设备维护,你参与或负责的研究计划都必须重新排序。' } },
+      { type: 'line', line: { text: '寒意落在实验室预算表上,而不是私人钱包里。' } },
       { type: 'end' }
     ]
   },

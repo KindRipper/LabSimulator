@@ -52,6 +52,19 @@ export function validateContent(data: GameData): string[] {
   }
 
   for (const [id, ev] of Object.entries(data.events)) {
+    const trigger = ev.trigger as typeof ev.trigger & { stage?: unknown; stages?: unknown }
+    if (trigger.stage !== undefined) {
+      warnings.push(`event ${id} uses removed trigger.stage; use trigger.stages`)
+    }
+    if (trigger.stages !== undefined && !Array.isArray(trigger.stages)) {
+      warnings.push(`event ${id} trigger.stages must be an array`)
+    } else if (Array.isArray(trigger.stages)) {
+      for (const stage of trigger.stages) {
+        if (typeof stage !== 'string' || !data.stages[stage]) {
+          warnings.push(`event ${id} has unknown stage ${String(stage)}`)
+        }
+      }
+    }
     for (const condition of ev.trigger.conditions ?? []) {
       collectReads(condition)
       for (const error of validateCondition(condition)) {

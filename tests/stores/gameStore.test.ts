@@ -169,7 +169,7 @@ describe('game store save checkpoints', () => {
   it('dispatches an injected event before quarter settlement and autosaves its action once', () => {
     const store = startAtFirstTurn()
     const stableAuto = localStorage.getItem('ivory_save_auto')
-    const moneyBefore = store.stateData.stats.money
+    const mentalBefore = store.stateData.stats.mental
     store.stateData.actionsLeft = 1
 
     let rngCalls = 0
@@ -183,30 +183,31 @@ describe('game store save checkpoints', () => {
 
     expect(rngCalls).toBe(2)
     expect(store.stateData.phase).toBe('scene')
-    expect(store.currentSceneId).toBe('ev_funding_cut_scene')
-    expect(store.stateData.eventHistory).toEqual(['ev_funding_cut'])
+    expect(store.currentSceneId).toBe('ev_mentor_guide_scene')
+    expect(store.stateData.eventHistory).toEqual(['ev_mentor_guide'])
     expect(store.stateData.pendingEventActions).toEqual([
-      { op: 'modifyStat', stat: 'money', delta: -12 }
+      { op: 'modifyStat', stat: 'research', delta: 3 },
+      { op: 'modifyStat', stat: 'mental', delta: 3 }
     ])
     expect(store.stateData.quarter).toBe(1)
     expect(localStorage.getItem('ivory_save_auto')).toBe(stableAuto)
 
     expect(playUntilStable(store)).toBe('turn')
     expect(store.stateData.quarter).toBe(2)
-    expect(store.stateData.stats.money).toBe(moneyBefore - 12)
+    expect(store.stateData.stats.mental).toBe(mentalBefore + 3)
     expect(store.stateData.pendingEventActions).toBeNull()
 
     const saved = parsedSave('auto')
     expect(saved.state).toMatchObject({
       phase: 'turn',
       quarter: 2,
-      eventHistory: ['ev_funding_cut'],
+      eventHistory: ['ev_mentor_guide'],
       pendingEventActions: null,
-      stats: { money: moneyBefore - 12 }
+      stats: { mental: mentalBefore + 3 }
     })
 
     expect(playUntilStable(store)).toBe('turn')
-    expect(store.stateData.stats.money).toBe(moneyBefore - 12)
+    expect(store.stateData.stats.mental).toBe(mentalBefore + 3)
   })
 
   it('finishes an injected event before advancing the quarter when成果 are early', () => {
@@ -216,14 +217,13 @@ describe('game store save checkpoints', () => {
     project!.stageIndex = getContent().projects[project!.projectId].stages.length - 1
     project!.progress = 99
     store.stateData.actionsLeft = 1
-    const moneyBefore = store.stateData.stats.money
-
     store.doAction(
       'submit',
       sequenceRng([0.119, 0.7])
     )
+    const mentalAfterAction = store.stateData.stats.mental
 
-    expect(store.currentSceneId).toBe('ev_funding_cut_scene')
+    expect(store.currentSceneId).toBe('ev_mentor_guide_scene')
     expect(store.stateData.papers).toHaveLength(1)
     expect(store.stateData.actionsLeft).toBe(0)
     expect(store.stateData.quarter).toBe(1)
@@ -233,7 +233,7 @@ describe('game store save checkpoints', () => {
     expect(store.stateData.flags.stageFailed).toBeUndefined()
     expect(store.stateData.quarter).toBe(2)
     expect(store.banner).toBe('成果已达标，还需完成本阶段最低任期')
-    expect(store.stateData.stats.money).toBe(moneyBefore - 12)
+    expect(store.stateData.stats.mental).toBe(mentalAfterAction + 3)
     expect(store.stateData.pendingEventActions).toBeNull()
   })
 
@@ -250,7 +250,7 @@ describe('game store save checkpoints', () => {
       'submit',
       sequenceRng([0.119, 0.7])
     )
-    expect(store.currentSceneId).toBe('ev_funding_cut_scene')
+    expect(store.currentSceneId).toBe('ev_mentor_guide_scene')
     vi.advanceTimersByTime(5_000)
     expect(store.banner).toBe('')
 

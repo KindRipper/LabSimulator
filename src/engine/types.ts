@@ -195,7 +195,7 @@ export interface PaperRecord {
 
 /** 随机事件触发条件 */
 export interface EventTrigger {
-  stage?: StageId
+  stages?: StageId[]
   conditions?: ConditionExpr[]
 }
 
